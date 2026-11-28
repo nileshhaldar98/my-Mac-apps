@@ -72,6 +72,7 @@ enum SidebarFilter: String, CaseIterable, Identifiable {
     case images
     case files
     case recent
+    case iphone
 
     var id: String { rawValue }
 
@@ -84,6 +85,7 @@ enum SidebarFilter: String, CaseIterable, Identifiable {
         case .images: return "Images"
         case .files: return "Files"
         case .recent: return "Recently Copied"
+        case .iphone: return "From iPhone"
         }
     }
 
@@ -96,11 +98,22 @@ enum SidebarFilter: String, CaseIterable, Identifiable {
         case .images: return "photo"
         case .files: return "doc"
         case .recent: return "clock"
+        case .iphone: return "iphone"
         }
     }
 
     /// Filters shown in the main group of the sidebar ("Recently Copied" is shown separately).
     static var mainGroup: [SidebarFilter] { [.all, .pinned, .text, .links, .images, .files] }
+}
+
+// MARK: - Universal Clipboard (copies made on iPhone / iPad)
+
+enum UniversalClipboard {
+    /// Pasteboard type macOS adds when the content came from another Apple device via Handoff.
+    static let remoteType = "com.apple.is-remote-clipboard"
+    /// Stored in the `bundle` column so these items can be filtered.
+    static let bundleID = "com.apple.universal-clipboard"
+    static let sourceName = "iPhone / iPad"
 }
 
 // MARK: - Hashing

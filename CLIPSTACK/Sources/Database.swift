@@ -275,6 +275,8 @@ final class Database {
         case .links: conditions.append("kind = \(ClipKind.link.rawValue)")
         case .images: conditions.append("kind = \(ClipKind.image.rawValue)")
         case .files: conditions.append("kind = \(ClipKind.file.rawValue)")
+        case .iphone:
+            conditions.append("bundle = '\(UniversalClipboard.bundleID)'")
         case .recent:
             conditions.append("created >= ?")
             binds.append(.real(Date().addingTimeInterval(-86_400).timeIntervalSince1970))

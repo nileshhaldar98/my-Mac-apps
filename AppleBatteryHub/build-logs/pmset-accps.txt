@@ -1,0 +1,5 @@
+Now drawing from 'AC Power'
+ -InternalBattery-0 (id=7209059)	100%; charged; 0:00 remaining present: true
+ -Nilesh’s AirPods Pro Case (id=31202602)	62%; discharging present: true
+ -Nilesh’s AirPods Pro (id=31202603)	77%; discharging present: true
+ -Nilesh’s AirPods Pro (id=31202604)	66%; discharging present: true

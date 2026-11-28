@@ -1,0 +1,22 @@
+== Environment
+ProductName:		macOS
+ProductVersion:		26.6.1
+BuildVersion:		25G76
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+Xcode 27.2
+Build version 27B52
+	iOS 27.2                      	-sdk iphoneos27.2
+	Simulator - iOS 27.2          	-sdk iphonesimulator27.2
+	macOS 27.2                    	-sdk macosx27.2
+	macOS 27.2                    	-sdk macosx27.2
+== XcodeGen: /opt/homebrew/bin/xcodegen
+Version: 2.49.0
+⚙️  Generating plists...
+⚙️  Generating project...
+⚙️  Writing project...
+Created project at /Users/nileshhaldar/Developer/AppleBatteryHub/AppleBatteryHub.xcodeproj
+== Building macOS
+macOS exit: 0
+== Building iOS (Simulator)
+iOS exit: 0
+== Done. You can close this window.

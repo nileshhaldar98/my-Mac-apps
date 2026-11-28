@@ -124,6 +124,7 @@ final class AppSettings: ObservableObject {
         static let preventDuplicates = "preventDuplicates"
         static let monitorImages = "monitorImages"
         static let monitorFiles = "monitorFiles"
+        static let monitorUniversal = "monitorUniversalClipboard"
         static let sensitiveFilter = "sensitiveFilter"
         static let excluded = "excludedBundleIDs"
         static let openShortcut = "openShortcut"
@@ -159,6 +160,10 @@ final class AppSettings: ObservableObject {
     }
     @Published var monitorFiles: Bool {
         didSet { UserDefaults.standard.set(monitorFiles, forKey: Key.monitorFiles) }
+    }
+    /// Save items that arrive from iPhone / iPad via Universal Clipboard.
+    @Published var monitorUniversal: Bool {
+        didSet { UserDefaults.standard.set(monitorUniversal, forKey: Key.monitorUniversal) }
     }
     @Published var sensitiveFilter: Bool {
         didSet { UserDefaults.standard.set(sensitiveFilter, forKey: Key.sensitiveFilter) }
@@ -200,6 +205,7 @@ final class AppSettings: ObservableObject {
             Key.preventDuplicates: true,
             Key.monitorImages: true,
             Key.monitorFiles: true,
+            Key.monitorUniversal: true,
             Key.sensitiveFilter: true,
             Key.excluded: AppSettings.defaultExcluded
         ])
@@ -212,6 +218,7 @@ final class AppSettings: ObservableObject {
         preventDuplicates = d.bool(forKey: Key.preventDuplicates)
         monitorImages = d.bool(forKey: Key.monitorImages)
         monitorFiles = d.bool(forKey: Key.monitorFiles)
+        monitorUniversal = d.bool(forKey: Key.monitorUniversal)
         sensitiveFilter = d.bool(forKey: Key.sensitiveFilter)
         excludedBundleIDs = d.stringArray(forKey: Key.excluded) ?? AppSettings.defaultExcluded
         openShortcut = AppSettings.load(key: Key.openShortcut) ?? Shortcut.defaultOpen

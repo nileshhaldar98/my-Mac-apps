@@ -70,13 +70,24 @@ final class ClipboardMonitor {
         // Respect concealed / transient markers.
         if !typeNames.isDisjoint(with: ClipboardMonitor.skipTypes) { return nil }
 
-        // Source app (best effort: the frontmost app at the time we notice the change).
-        let front = NSWorkspace.shared.frontmostApplication
-        let bundleID = front?.bundleIdentifier
-        if let front = front, front.processIdentifier == ProcessInfo.processInfo.processIdentifier { return nil }
-        if let bundleID = bundleID, bundleID == Bundle.main.bundleIdentifier { return nil }
-        if settings.isExcluded(bundleID) { return nil }
-        let appName = front?.localizedName
+        // Copied on an iPhone / iPad and delivered by Universal Clipboard (Handoff).
+        let isRemote = typeNames.contains(UniversalClipboard.remoteType)
+
+        let appName: String?
+        let bundleID: String?
+        if isRemote {
+            guard settings.monitorUniversal else { return nil }
+            appName = UniversalClipboard.sourceName
+            bundleID = UniversalClipboard.bundleID
+        } else {
+            // Source app (best effort: the frontmost app at the time we notice the change).
+            let front = NSWorkspace.shared.frontmostApplication
+            if let front = front, front.processIdentifier == ProcessInfo.processInfo.processIdentifier { return nil }
+            if let id = front?.bundleIdentifier, id == Bundle.main.bundleIdentifier { return nil }
+            if settings.isExcluded(front?.bundleIdentifier) { return nil }
+            appName = front?.localizedName
+            bundleID = front?.bundleIdentifier
+        }
 
         // 1. Files copied in Finder (or elsewhere).
         if typeNames.contains(NSPasteboard.PasteboardType.fileURL.rawValue) {

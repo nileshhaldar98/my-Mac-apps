@@ -1,0 +1,20 @@
+----
+Is Present = 1
+Is Charged = 1
+LPM Active = 0
+Power Source State = AC Power
+Current = 0
+Max Capacity = 100
+Current Capacity = 100
+DesignCycleCount = 1000
+Battery Provides Time Remaining = 1
+Is Charging = 0
+Hardware Serial Number = D862122A96APJYRAB
+Transport Type = Internal
+Time to Empty = 0
+BatteryHealthCondition = 
+Type = InternalBattery
+BatteryHealth = Good
+Name = InternalBattery-0
+Power Source ID = 7209059
+Time to Full Charge = 0

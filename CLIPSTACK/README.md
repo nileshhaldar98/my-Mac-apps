@@ -61,3 +61,14 @@ You can change both global shortcuts in Settings › Shortcuts. While CLIPSTACK 
 - Text items larger than 2 MB, rich text larger than 512 KB and images larger than 30 MB are skipped.
 - The list shows the newest 400 matches. Search always runs over the full history.
 - The app is ad-hoc signed. Each rebuild can make macOS ask for Login Item or paste permission again.
+
+## Copies from iPhone / iPad
+
+CLIPSTACK saves items you copy on your iPhone or iPad using Apple's **Universal Clipboard**.
+They're labelled "iPhone / iPad" and listed under **From iPhone** in the sidebar.
+
+Requirements: the same Apple ID on both devices, Wi-Fi and Bluetooth on, and Handoff enabled
+(Mac: System Settings › General › AirDrop & Handoff · iPhone: Settings › General › AirPlay & Continuity).
+The Mac must be awake and nearby. Universal Clipboard items expire after about 2 minutes, but
+CLIPSTACK saves them within a second, so they stay in history.
+You can turn this off in Settings › Clipboard.

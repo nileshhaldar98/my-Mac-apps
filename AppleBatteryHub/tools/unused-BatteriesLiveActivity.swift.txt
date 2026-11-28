@@ -1,0 +1,58 @@
+#if os(iOS)
+import ActivityKit
+import SwiftUI
+import WidgetKit
+import BatteryHubKit
+
+/// Lock Screen + Dynamic Island battery panel, updated live by the app.
+struct BatteriesLiveActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: BatteryActivityAttributes.self) { context in
+            // Lock Screen / banner – same rings as the widgets.
+            AdaptiveRingRow(devices: context.state.devices, now: context.state.updatedAt)
+                .frame(height: 92)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+                .activityBackgroundTint(Color(red: 0.11, green: 0.11, blue: 0.118))
+                .activitySystemActionForegroundColor(.white)
+                .environment(\.colorScheme, .dark)
+        } dynamicIsland: { context in
+            let devices = context.state.devices
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.bottom) {
+                    AdaptiveRingRow(devices: devices, now: context.state.updatedAt)
+                        .frame(height: 84)
+                        .padding(.top, 4)
+                }
+            } compactLeading: {
+                CompactBattery(device: devices.first)
+            } compactTrailing: {
+                CompactBattery(device: devices.dropFirst().first)
+            } minimal: {
+                CompactBattery(device: devices.first, showsText: false)
+            }
+        }
+    }
+}
+
+/// Glyph + percentage for the compact Dynamic Island.
+private struct CompactBattery: View {
+    let device: DeviceBattery?
+    var showsText = true
+
+    var body: some View {
+        if let device {
+            HStack(spacing: 3) {
+                Image(systemName: device.kind.symbolName)
+                    .symbolVariant(.fill)
+                    .foregroundStyle(BatteryPalette.ringColor(for: device))
+                if showsText {
+                    Text("\(device.level ?? 0)%")
+                        .font(.caption2.weight(.semibold))
+                        .monospacedDigit()
+                }
+            }
+        }
+    }
+}
+#endif

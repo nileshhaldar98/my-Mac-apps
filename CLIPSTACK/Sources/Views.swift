@@ -216,8 +216,13 @@ struct SidebarView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
 
-            SidebarRow(filter: .recent, isSelected: store.filter == .recent) {
-                store.filter = .recent
+            VStack(spacing: 2) {
+                SidebarRow(filter: .recent, isSelected: store.filter == .recent) {
+                    store.filter = .recent
+                }
+                SidebarRow(filter: .iphone, isSelected: store.filter == .iphone) {
+                    store.filter = .iphone
+                }
             }
             .padding(.horizontal, 8)
 
@@ -562,6 +567,7 @@ struct EmptyStateView: View {
         case .images: return "No images yet"
         case .files: return "No files yet"
         case .recent: return "Nothing copied in the last 24 hours"
+        case .iphone: return "Nothing from your iPhone yet"
         }
     }
 
@@ -571,6 +577,7 @@ struct EmptyStateView: View {
         switch store.filter {
         case .all: return "Copy anything with ⌘C in any app. CLIPSTACK saves it automatically, even when this window is closed."
         case .pinned: return "Hover an item and click the pin, or press ⌘P, to keep it forever."
+        case .iphone: return "Copy something on your iPhone. With the same Apple ID, Wi-Fi, Bluetooth and Handoff on, it reaches this Mac’s clipboard and CLIPSTACK saves it."
         default: return "Items of this type appear here as soon as you copy them."
         }
     }
@@ -930,6 +937,10 @@ struct ClipboardSettingsTab: View {
                     .foregroundStyle(.secondary)
                 Toggle("Monitor images", isOn: $settings.monitorImages)
                 Toggle("Monitor files copied in Finder", isOn: $settings.monitorFiles)
+                Toggle("Save copies from iPhone / iPad (Universal Clipboard)", isOn: $settings.monitorUniversal)
+                Text("Needs the same Apple ID on both devices, Wi-Fi and Bluetooth on, and Handoff enabled (Mac: System Settings › General › AirDrop & Handoff; iPhone: Settings › General › AirPlay & Continuity). Items arrive only while the Mac is awake and nearby.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             } header: {
                 Text("Capture")
             }

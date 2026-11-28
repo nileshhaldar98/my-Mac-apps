@@ -1,0 +1,17 @@
+// Shared build settings. Put your own values in Config/Local.xcconfig
+// (created by ./setup.sh, ignored by git) rather than editing this file.
+
+BH_BUNDLE_PREFIX = com.nileshhaldar
+BH_DEVELOPMENT_TEAM =
+
+// iOS App Group (registered automatically by Xcode, works with a free Apple ID).
+BH_IOS_APP_GROUP = group.$(BH_BUNDLE_PREFIX).batteryhub
+
+// macOS App Group is team-prefixed, so macOS 15+ won't show an "access other apps' data" prompt.
+BH_MAC_APP_GROUP = $(BH_DEVELOPMENT_TEAM).$(BH_BUNDLE_PREFIX).batteryhub
+
+// CloudKit (optional, paid Apple Developer Program only). See README › "Turning on CloudKit".
+BH_CLOUDKIT_CONTAINER = iCloud.$(BH_BUNDLE_PREFIX).batteryhub
+BH_CLOUDKIT_ENABLED = NO
+
+#include? "Local.xcconfig"

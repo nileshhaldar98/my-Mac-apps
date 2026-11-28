@@ -1,0 +1,10 @@
+written: 2026-11-28T09:11:44Z
+bluetooth: live battery-service: 2A19[18]
+iPhone 79% charging=false at 2026-11-28T09:11:44Z 
+mac 100% charging=true at 2026-11-28T09:11:44Z 
+airPodLeft 100% charging=true at 2026-11-28T09:11:44Z In case
+airPodRight 98% charging=true at 2026-11-28T09:11:44Z In case
+airPodsCase 68% charging=false at 2026-11-28T09:11:44Z 
+--- pmset accps ---
+Nilesh’s AirPods Pro Case id=31202714 68% state='discharging'
+Nilesh’s AirPods Pro id=31202715 100% state='charging; 0:00 remaining'
