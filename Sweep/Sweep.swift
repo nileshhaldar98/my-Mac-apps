@@ -8,6 +8,7 @@ import SwiftUI
 import AppKit
 import Charts
 import CryptoKit
+import ImageIO
 import Combine
 
 // MARK: - Model
@@ -128,6 +129,23 @@ func relative(_ date: Date) -> String {
     let f = RelativeDateTimeFormatter()
     f.unitsStyle = .full
     return f.localizedString(for: date, relativeTo: Date())
+}
+
+/// Minimal palette: one calm accent plus a few soft colours for charts and warnings.
+enum Theme {
+    static let accent = Color(red: 0.20, green: 0.72, blue: 0.64)   // teal
+    static let indigo = Color(red: 0.42, green: 0.49, blue: 0.95)
+    static let amber  = Color(red: 0.97, green: 0.68, blue: 0.28)
+    static let coral  = Color(red: 0.95, green: 0.43, blue: 0.43)
+    static let sky    = Color(red: 0.33, green: 0.67, blue: 0.95)
+    static let violet = Color(red: 0.66, green: 0.50, blue: 0.93)
+    static let leaf   = Color(red: 0.50, green: 0.79, blue: 0.44)
+    static let rose   = Color(red: 0.93, green: 0.48, blue: 0.70)
+    static let palette: [Color] = [accent, indigo, amber, sky, violet, coral, leaf, rose]
+    static let surface = Color.primary.opacity(0.045)
+    static let stroke = Color.primary.opacity(0.08)
+    /// Teal while there's room, amber when getting full, coral when nearly full.
+    static func usage(_ f: Double) -> Color { f > 0.9 ? coral : (f > 0.75 ? amber : accent) }
 }
 
 extension Color {
@@ -497,9 +515,12 @@ struct Slice: Identifiable {
 
 /// Monochrome palette: rank 0 is darkest (black in light mode, white in dark mode).
 func shade(_ s: Slice, _ count: Int) -> Color {
-    if let o = s.opacity { return Color.primary.opacity(o) }
-    let t = count <= 1 ? 0.0 : Double(s.rank) / Double(count - 1)
-    return Color.primary.opacity(0.92 - 0.72 * t)
+    if let o = s.opacity {
+        if o < 0.2 { return Color.primary.opacity(0.12) }          // free space
+        return s.rank == 0 ? Theme.amber : Theme.accent            // junk / used
+    }
+    if s.label == "Everything else" { return Color.primary.opacity(0.25) }
+    return Theme.palette[s.rank % Theme.palette.count]
 }
 
 struct FileRef: Identifiable, Sendable, Hashable {
@@ -645,6 +666,12 @@ struct VolumeInfo: Identifiable, Hashable {
 
     var id: String { url.path }
     var used: Int64 { max(0, total - free) }
+    /// External disks, USB sticks, SD cards, disk images and network shares can be ejected. This Mac's own disk can't.
+    var canEject: Bool {
+        if isRoot { return false }
+        // Many USB/Thunderbolt hard drives and SSDs report "not ejectable", so also accept anything mounted under /Volumes.
+        return isEjectable || isRemovable || isNetwork || !isInternal || url.path.hasPrefix("/Volumes/")
+    }
     var fraction: Double { total > 0 ? Double(used) / Double(total) : 0 }
 
     var symbol: String {
@@ -656,7 +683,7 @@ struct VolumeInfo: Identifiable, Hashable {
     var kindLabel: String {
         if isRoot { return "This Mac" }
         if isNetwork { return "Network" }
-        if isRemovable || isEjectable { return "External" }
+        if canEject { return "External" }
         return "Internal"
     }
 
@@ -804,6 +831,13 @@ final class BrowserModel: ObservableObject {
         }
     }
 
+    /// Stops folder sizing so Sweep isn't holding files open on a drive that is being ejected.
+    func cancel() {
+        task?.cancel()
+        task = nil
+        sizing = false
+    }
+
     func open(_ e: FSEntry) {
         if e.isDir && !e.isPackage { go(e.url) } else { NSWorkspace.shared.open(e.url) }
     }
@@ -834,10 +868,28 @@ final class BrowserModel: ObservableObject {
 final class DeviceStore: ObservableObject {
     @Published var volumes: [VolumeInfo] = []
     @Published var message: String?
+    /// Drives ticked for "Eject Selected".
+    @Published var ejectSelection: Set<String> = []
+    /// Drives being ejected right now.
+    @Published var ejecting: Set<String> = []
+    /// Volumes on connected disks that are not mounted (can be mounted again).
+    @Published var unmounted: [UnmountedVolume] = []
+    @Published var mounting: Set<String> = []
+    private var listingUnmounted = false
     private var browsers: [String: BrowserModel] = [:]
     private var analyses: [String: AnalysisModel] = [:]
+    private var observers: [NSObjectProtocol] = []
 
-    init() { refresh() }
+    init() {
+        refresh()
+        // Watch for drives here (not in the window) so the menu bar stays up to date even when the window is closed.
+        let nc = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification] {
+            observers.append(nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.refresh() }
+            })
+        }
+    }
 
     func refresh() {
         let v = VolumeInfo.load()
@@ -845,6 +897,26 @@ final class DeviceStore: ObservableObject {
         let ids = Set(v.map { $0.id })
         browsers = browsers.filter { ids.contains($0.key) }
         analyses = analyses.filter { ids.contains($0.key) }
+        let ejectable = Set(v.filter { $0.canEject }.map { $0.id })
+        if !ejectSelection.isSubset(of: ejectable) { ejectSelection.formIntersection(ejectable) }
+        refreshUnmounted()
+    }
+
+    var ejectableVolumes: [VolumeInfo] { volumes.filter { $0.canEject } }
+    var selectedForEject: [VolumeInfo] { ejectableVolumes.filter { ejectSelection.contains($0.id) } }
+    var isEjecting: Bool { !ejecting.isEmpty }
+
+    func isSelected(_ v: VolumeInfo) -> Bool { ejectSelection.contains(v.id) }
+
+    func setSelected(_ v: VolumeInfo, _ on: Bool) {
+        guard v.canEject else { return }
+        if on { ejectSelection.insert(v.id) } else { ejectSelection.remove(v.id) }
+    }
+
+    var allSelected: Bool { !ejectableVolumes.isEmpty && ejectableVolumes.allSatisfy { ejectSelection.contains($0.id) } }
+
+    func selectAll(_ on: Bool) {
+        ejectSelection = on ? Set(ejectableVolumes.map { $0.id }) : []
     }
 
     var rootVolume: VolumeInfo? { volumes.first { $0.isRoot } }
@@ -864,14 +936,179 @@ final class DeviceStore: ObservableObject {
         return a
     }
 
-    func eject(_ v: VolumeInfo) {
-        do {
-            try NSWorkspace.shared.unmountAndEjectDevice(at: v.url)
-            message = "\(v.name) was ejected. You can unplug it now."
-            refresh()
-        } catch {
-            message = "Couldn't eject \(v.name): \(error.localizedDescription) Close any files or apps using it and try again."
+    func eject(_ v: VolumeInfo) { run(.eject, [v]) }
+    func ejectSelected() { run(.eject, selectedForEject) }
+    func ejectAll() { run(.eject, ejectableVolumes) }
+    func unmount(_ v: VolumeInfo) { run(.unmount, [v]) }
+    func unmountSelected() { run(.unmount, selectedForEject) }
+    func unmountAll() { run(.unmount, ejectableVolumes) }
+    func eject(_ list: [VolumeInfo]) { run(.eject, list) }
+
+    /// Safely ejects or unmounts drives one after another, the same way Finder does: macOS flushes pending
+    /// writes first and refuses (never forces) if a file or app is still using the drive, so no data is lost.
+    /// Eject: the whole disk goes away and can be unplugged. Unmount: only the volume goes away; the disk stays
+    /// connected and can be mounted again from Sweep without unplugging it.
+    func run(_ action: DriveAction, _ list: [VolumeInfo]) {
+        let todo = list.filter { $0.canEject && !ejecting.contains($0.id) }
+        guard !todo.isEmpty else { return }
+        for v in todo {
+            browsers[v.id]?.cancel()   // let go of any folders Sweep itself has open on the drive
+            ejecting.insert(v.id)
         }
+        let verb = action == .eject ? "Ejecting" : "Unmounting"
+        message = todo.count == 1 ? "\(verb) \(todo[0].name)…" : "\(verb) \(todo.count) drives…"
+        let items = todo.map { (id: $0.id, name: $0.name, url: $0.url) }
+        Task {
+            var done: [String] = []
+            var failed: [String] = []
+            for item in items {
+                let url = item.url
+                let err: String? = await Task.detached(priority: .userInitiated) { () -> String? in
+                    // Another volume on the same disk may already have gone along with this one.
+                    let mounted = (FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: []) ?? []).map { $0.standardizedFileURL.path }
+                    if !mounted.contains(url.standardizedFileURL.path) { return nil }
+                    switch action {
+                    case .eject:
+                        do {
+                            try NSWorkspace.shared.unmountAndEjectDevice(at: url)
+                            return nil
+                        } catch {
+                            return error.localizedDescription
+                        }
+                    case .unmount:
+                        let r = DiskUtil.run(["unmount", url.path])
+                        return r.ok ? nil : r.output
+                    }
+                }.value
+                ejecting.remove(item.id)
+                if let err = err {
+                    failed.append("\(item.name) (\(err))")
+                } else {
+                    done.append(item.name)
+                    ejectSelection.remove(item.id)
+                }
+            }
+            refresh()
+            var parts: [String] = []
+            if !done.isEmpty {
+                let names = ListFormatter.localizedString(byJoining: done)
+                if action == .eject {
+                    parts.append("\(names) ejected safely. You can unplug \(done.count == 1 ? "it" : "them") now.")
+                } else {
+                    parts.append("\(names) unmounted safely. \(done.count == 1 ? "It stays" : "They stay") connected: press Mount to bring \(done.count == 1 ? "it" : "them") back.")
+                }
+            }
+            if !failed.isEmpty {
+                parts.append("Couldn't \(action == .eject ? "eject" : "unmount") \(failed.joined(separator: ", ")). A file or app is still using it. Close it and try again.")
+            }
+            message = parts.joined(separator: " ")
+        }
+    }
+
+    // MARK: Mounting
+
+    func refreshUnmounted() {
+        guard !listingUnmounted else { return }
+        listingUnmounted = true
+        Task {
+            let list = await Task.detached(priority: .utility) { DiskUtil.unmountedVolumes() }.value
+            listingUnmounted = false
+            if list != unmounted {
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { unmounted = list }
+            }
+        }
+    }
+
+    func mount(_ u: UnmountedVolume) { mount([u]) }
+    func mountAll() { mount(unmounted) }
+
+    func mount(_ list: [UnmountedVolume]) {
+        let todo = list.filter { !mounting.contains($0.id) }
+        guard !todo.isEmpty else { return }
+        for u in todo { mounting.insert(u.id) }
+        message = todo.count == 1 ? "Mounting \(todo[0].name)…" : "Mounting \(todo.count) drives…"
+        Task {
+            var done: [String] = []
+            var failed: [String] = []
+            for u in todo {
+                let id = u.id
+                let r = await Task.detached(priority: .userInitiated) { DiskUtil.run(["mount", id]) }.value
+                mounting.remove(u.id)
+                if r.ok { done.append(u.name) } else { failed.append("\(u.name) (\(r.output))") }
+            }
+            refresh()
+            var parts: [String] = []
+            if !done.isEmpty { parts.append("\(ListFormatter.localizedString(byJoining: done)) mounted and ready.") }
+            if !failed.isEmpty { parts.append("Couldn't mount \(failed.joined(separator: ", ")).") }
+            message = parts.joined(separator: " ")
+        }
+    }
+}
+
+enum DriveAction: Sendable { case eject, unmount }
+
+/// A volume on a connected disk that isn't mounted right now (for example after Unmount).
+struct UnmountedVolume: Identifiable, Hashable, Sendable {
+    let id: String        // BSD identifier, e.g. disk4s2
+    let name: String
+    let size: Int64
+    let content: String
+}
+
+/// Thin wrapper around Apple's `diskutil`. Only uses its normal (non-forced) mount and unmount.
+enum DiskUtil {
+    static func runData(_ args: [String]) -> (status: Int32, data: Data) {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/sbin/diskutil")
+        p.arguments = args
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError = pipe
+        do { try p.run() } catch { return (-1, Data(error.localizedDescription.utf8)) }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        return (p.terminationStatus, data)
+    }
+
+    static func run(_ args: [String]) -> (ok: Bool, output: String) {
+        let r = runData(args)
+        let text = String(data: r.data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return (r.status == 0, text)
+    }
+
+    /// Volumes on external disks that are connected but not mounted.
+    static func unmountedVolumes() -> [UnmountedVolume] {
+        let r = runData(["list", "-plist", "external"])
+        guard r.status == 0,
+              let plist = try? PropertyListSerialization.propertyList(from: r.data, format: nil) as? [String: Any],
+              let disks = plist["AllDisksAndPartitions"] as? [[String: Any]] else { return [] }
+        let skipContent: Set<String> = ["EFI", "Apple_Boot", "Apple_APFS", "Apple_APFS_ISC", "Apple_APFS_Recovery",
+                                        "Microsoft Reserved", "Apple_partition_map", "Apple_Free", "Apple_Driver43",
+                                        "Apple_Driver_ATAPI", "Apple_Patches"]
+        let skipNames: Set<String> = ["Preboot", "Recovery", "VM", "Update", "EFI"]
+        var out: [UnmountedVolume] = []
+        var seen = Set<String>()
+        func consider(_ d: [String: Any]) {
+            guard let id = d["DeviceIdentifier"] as? String, !seen.contains(id) else { return }
+            if let mp = d["MountPoint"] as? String, !mp.isEmpty { return }
+            let content = d["Content"] as? String ?? ""
+            let name = d["VolumeName"] as? String ?? ""
+            if skipContent.contains(content) || skipNames.contains(name) { return }
+            if (d["OSInternal"] as? Bool) == true { return }
+            if name.isEmpty && content.isEmpty { return }
+            let size = (d["Size"] as? NSNumber)?.int64Value ?? 0
+            if size > 0 && size < 50_000_000 { return }
+            seen.insert(id)
+            out.append(UnmountedVolume(id: id, name: name.isEmpty ? id : name, size: size, content: content))
+        }
+        for disk in disks {
+            let parts = disk["Partitions"] as? [[String: Any]] ?? []
+            let apfs = disk["APFSVolumes"] as? [[String: Any]] ?? []
+            parts.forEach(consider)
+            apfs.forEach(consider)
+            if parts.isEmpty && apfs.isEmpty { consider(disk) }   // whole-disk volumes (some USB sticks)
+        }
+        return out.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 }
 
@@ -1389,7 +1626,7 @@ struct SweepApp: App {
     @StateObject private var apps = AppsModel()
 
     var body: some Scene {
-        WindowGroup("Sweep") {
+        Window("Sweep", id: "main") {
             ContentView()
                 .environmentObject(nav)
                 .environmentObject(cleanup)
@@ -1411,26 +1648,64 @@ struct SweepApp: App {
                     .keyboardShortcut("1", modifiers: .command)
                 Button("Find Duplicates…") { nav.page = .duplicates; dups.choose() }
                 Button("Apps & Uninstaller") { nav.page = .apps }
+                Divider()
+                Button("Eject Selected Drives") { devices.ejectSelected() }
+                    .disabled(devices.selectedForEject.isEmpty || devices.isEjecting)
+                Button("Eject All Drives") { devices.ejectAll() }
+                    .keyboardShortcut("e", modifiers: [.command, .option])
+                    .disabled(devices.ejectableVolumes.isEmpty || devices.isEjecting)
+                Button("Unmount Selected Drives") { devices.unmountSelected() }
+                    .disabled(devices.selectedForEject.isEmpty || devices.isEjecting)
+                Button("Unmount All Drives") { devices.unmountAll() }
+                    .keyboardShortcut("u", modifiers: [.command, .option])
+                    .disabled(devices.ejectableVolumes.isEmpty || devices.isEjecting)
+                Button("Mount All Drives") { devices.mountAll() }
+                    .keyboardShortcut("m", modifiers: [.command, .option])
+                    .disabled(devices.unmounted.isEmpty)
             }
         }
+
+        MenuBarExtra {
+            MenuBarDrivesView()
+                .environmentObject(devices)
+        } label: {
+            Image(systemName: devices.ejectableVolumes.isEmpty ? "eject" : "eject.fill")
+        }
+        .menuBarExtraStyle(.window)
     }
 }
 
 // MARK: - Shared pieces
 
 /// Black button with white text in light mode, white with black text in dark mode.
+/// Primary button: teal fill with white text. `secondary: true` gives a soft tinted outline button.
 struct MonoButtonStyle: ButtonStyle {
     var large = false
+    var secondary = false
+    var tint: Color = Theme.accent
     @Environment(\.isEnabled) var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: large ? 14 : 13, weight: .semibold))
             .padding(.horizontal, large ? 18 : 14)
-            .padding(.vertical, large ? 9 : 6)
-            .foregroundStyle(Color(nsColor: .windowBackgroundColor))
-            .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(configuration.isPressed ? 0.7 : 1)))
-            .opacity(isEnabled ? 1 : 0.35)
+            .padding(.vertical, large ? 10 : 7)
+            .foregroundStyle(secondary ? tint : Color.white)
+            .background(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(secondary
+                          ? AnyShapeStyle(tint.opacity(configuration.isPressed ? 0.22 : 0.12))
+                          : AnyShapeStyle(LinearGradient(colors: [tint, tint == Theme.accent ? Theme.sky : tint.opacity(0.75)],
+                                                         startPoint: .topLeading, endPoint: .bottomTrailing)))
+            )
+            .shadow(color: secondary || !isEnabled ? Color.clear : tint.opacity(0.35), radius: 8, y: 3)
+            .overlay(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .stroke(secondary ? tint.opacity(0.35) : Color.clear, lineWidth: 1)
+            )
+            .opacity(isEnabled ? 1 : 0.4)
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.55), value: configuration.isPressed)
             .contentShape(Rectangle())
     }
 }
@@ -1445,25 +1720,36 @@ struct Card<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             if let title = title {
-                Text(title).font(.headline)
+                Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(.secondary)
             }
             content
         }
-        .padding(16)
+        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.035)))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.primary.opacity(0.1), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.ultraThinMaterial))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .stroke(LinearGradient(colors: [Color.primary.opacity(0.14), Color.primary.opacity(0.03)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
     }
 }
 
 struct StatTile: View {
     let label: String
     let value: String
+    var icon: String? = nil
+    var tint: Color = Theme.accent
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 6) {
+            if let icon = icon {
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .frame(width: 28, height: 28)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(tint.opacity(0.15)))
+            }
             Text(value)
                 .font(.system(size: 22, weight: .bold, design: .rounded))
                 .monospacedDigit()
@@ -1471,9 +1757,10 @@ struct StatTile: View {
                 .minimumScaleFactor(0.6)
             Text(label).font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
-        .padding(12)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surface))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.stroke, lineWidth: 1))
     }
 }
 
@@ -1484,8 +1771,10 @@ struct CapacityBar: View {
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.primary.opacity(0.1))
-                Capsule().fill(Color.primary.opacity(fraction > 0.9 ? 1 : 0.7))
+                Capsule().fill(Color.primary.opacity(0.09))
+                Capsule()
+                    .fill(LinearGradient(colors: [Theme.usage(fraction).opacity(0.75), Theme.usage(fraction)],
+                                         startPoint: .leading, endPoint: .trailing))
                     .frame(width: max(0, min(1, fraction)) * g.size.width)
             }
         }
@@ -1588,6 +1877,7 @@ struct ContentView: View {
     @EnvironmentObject var cleanup: CleanupStore
     @EnvironmentObject var devices: DeviceStore
     @EnvironmentObject var home: AnalysisModel
+    @AppStorage("showDrivesPanel") private var showDrives = true
 
     var body: some View {
         NavigationSplitView {
@@ -1595,10 +1885,27 @@ struct ContentView: View {
                 .navigationSplitViewColumnWidth(min: 240, ideal: 270, max: 340)
         } detail: {
             DetailRouter()
+                .background(AuroraBackground(animated: false, intensity: 0.45))
+                .inspector(isPresented: $showDrives) {
+                    ScrollView {
+                        DrivesPanel(compact: true, onOpen: { v in nav.page = .device(v.id) })
+                            .padding(16)
+                    }
+                    .inspectorColumnWidth(min: 320, ideal: 360, max: 460)
+                }
         }
         .navigationTitle("Sweep")
+        .tint(Theme.accent)
         .searchable(text: $nav.query, placement: .toolbar, prompt: "Filter")
         .toolbar {
+            ToolbarItem(placement: .automatic) {
+                Button {
+                    showDrives.toggle()
+                } label: {
+                    Label(showDrives ? "Hide Drives" : "Show Drives", systemImage: "externaldrive")
+                }
+                .help("Show or hide the drives panel on the right")
+            }
             ToolbarItemGroup(placement: .primaryAction) {
                 if cleanup.needsFDA {
                     Button("Full Disk Access…") { cleanup.openFDA() }
@@ -1635,9 +1942,6 @@ struct ContentView: View {
                 .environmentObject(devices)
                 .interactiveDismissDisabled(nav.working)
         }
-        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in devices.refresh() }
-        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)) { _ in devices.refresh() }
-        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didRenameVolumeNotification)) { _ in devices.refresh() }
         .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { _ in devices.refresh() }
         .task {
             if !cleanup.hasScanned {
@@ -1691,14 +1995,16 @@ struct DeviceRow: View {
                 CapacityBar(fraction: volume.fraction, height: 4)
                 Text("\(fmt(volume.free)) free of \(fmt(volume.total))").font(.caption).foregroundStyle(.secondary)
             }
-            if volume.isEjectable && !volume.isRoot {
+            if devices.ejecting.contains(volume.id) {
+                ProgressView().controlSize(.small)
+            } else if volume.canEject {
                 Button {
                     devices.eject(volume)
                 } label: {
                     Image(systemName: "eject")
                 }
                 .buttonStyle(.plain)
-                .help("Eject \(volume.name)")
+                .help("Safely eject \(volume.name)")
             }
         }
         .padding(.vertical, 2)
@@ -1775,6 +2081,7 @@ struct OverviewView: View {
     @EnvironmentObject var cleanup: CleanupStore
     @EnvironmentObject var devices: DeviceStore
     @EnvironmentObject var home: AnalysisModel
+    @AppStorage("showDrivesPanel") private var showDrives = true
 
     var body: some View {
         let junk = cleanup.total(cleanup.items)
@@ -1782,10 +2089,16 @@ struct OverviewView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Overview").font(.system(size: 28, weight: .bold))
+                    ShimmerTitle(text: "Overview", size: 32)
                     Spacer()
                     if cleanup.isScanning { ProgressView().controlSize(.small) }
                     Text(cleanup.status).foregroundStyle(.secondary).lineLimit(1)
+                }
+
+                if !showDrives {
+                    Card {
+                        DrivesPanel(onOpen: { v in nav.page = .device(v.id) })
+                    }
                 }
 
                 if let root = devices.rootVolume {
@@ -1799,16 +2112,16 @@ struct OverviewView: View {
                         }
                         VStack(spacing: 12) {
                             HStack(spacing: 12) {
-                                StatTile(label: "Used", value: fmt(root.used))
-                                StatTile(label: "Free", value: fmt(root.free))
+                                StatTile(label: "Used", value: fmt(root.used), icon: "internaldrive", tint: Theme.indigo)
+                                StatTile(label: "Free", value: fmt(root.free), icon: "checkmark.circle", tint: Theme.accent)
                             }
                             HStack(spacing: 12) {
-                                StatTile(label: "Junk found", value: fmt(junk))
-                                StatTile(label: "Selected to clean", value: fmt(selected))
+                                StatTile(label: "Junk found", value: fmt(junk), icon: "sparkles", tint: Theme.amber)
+                                StatTile(label: "Selected to clean", value: fmt(selected), icon: "trash", tint: Theme.coral)
                             }
                             HStack(spacing: 12) {
-                                StatTile(label: "Devices connected", value: "\(devices.volumes.count)")
-                                StatTile(label: "Files in home folder", value: home.result.map { $0.files.formatted() } ?? "–")
+                                StatTile(label: "Devices connected", value: "\(devices.volumes.count)", icon: "externaldrive", tint: Theme.sky)
+                                StatTile(label: "Files in home folder", value: home.result.map { $0.files.formatted() } ?? "–", icon: "doc.on.doc", tint: Theme.violet)
                             }
                             Button {
                                 cleanup.requestClean(nav: nav)
@@ -1819,30 +2132,6 @@ struct OverviewView: View {
                             .disabled(selected == 0 || nav.working)
                         }
                         .frame(maxWidth: 420)
-                    }
-                }
-
-                Card("Connected devices") {
-                    ForEach(devices.volumes) { v in
-                        Button {
-                            nav.page = .device(v.id)
-                        } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: v.symbol).font(.title2).frame(width: 30)
-                                VStack(alignment: .leading, spacing: 4) {
-                                    HStack {
-                                        Text(v.name).fontWeight(.semibold)
-                                        Text(v.kindLabel).font(.caption).foregroundStyle(.secondary)
-                                        Spacer()
-                                        Text("\(fmt(v.used)) of \(fmt(v.total)) used").monospacedDigit().foregroundStyle(.secondary)
-                                    }
-                                    CapacityBar(fraction: v.fraction)
-                                }
-                                Image(systemName: "chevron.right").foregroundStyle(.secondary)
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
                     }
                 }
 
@@ -1858,6 +2147,423 @@ struct OverviewView: View {
             }
             .padding(20)
         }
+    }
+}
+
+// MARK: - Drives & eject (right panel, Overview card and menu bar)
+
+struct DrivesPanel: View {
+    var compact = false
+    var onOpen: ((VolumeInfo) -> Void)? = nil
+    @EnvironmentObject var devices: DeviceStore
+
+    var body: some View {
+        let ejectable = devices.ejectableVolumes
+        let selected = devices.selectedForEject
+        VStack(alignment: .leading, spacing: 14) {
+            // Header
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("Drives").font(.system(size: compact ? 17 : 20, weight: .bold))
+                Text("\(devices.volumes.count)")
+                    .font(.system(size: 12, weight: .semibold))
+                    .padding(.horizontal, 7).padding(.vertical, 2)
+                    .background(Capsule().fill(Theme.accent.opacity(0.15)))
+                    .foregroundStyle(Theme.accent)
+                Spacer()
+                Button {
+                    devices.refresh()
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .help("Look for drives again")
+                if !ejectable.isEmpty {
+                    Button(devices.allSelected ? "Deselect all" : "Select all") {
+                        devices.selectAll(!devices.allSelected)
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                    .disabled(devices.isEjecting)
+                }
+            }
+
+            // Drives
+            if devices.volumes.isEmpty {
+                Text("No drives found").foregroundStyle(.secondary)
+            } else if compact {
+                VStack(spacing: 8) {
+                    ForEach(devices.volumes) { v in DriveTile(volume: v, onOpen: onOpen) }
+                }
+            } else {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: 10)], spacing: 10) {
+                    ForEach(devices.volumes) { v in DriveTile(volume: v, onOpen: onOpen) }
+                }
+            }
+
+            // Actions
+            if !ejectable.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        Button {
+                            devices.ejectSelected()
+                        } label: {
+                            Label(selected.isEmpty ? "Eject Selected" : "Eject \(selected.count)", systemImage: "eject")
+                                .frame(maxWidth: compact ? CGFloat.infinity : nil)
+                        }
+                        .buttonStyle(MonoButtonStyle())
+                        .help("Safely eject the ticked drives so you can unplug them")
+                        Button {
+                            devices.unmountSelected()
+                        } label: {
+                            Label(selected.isEmpty ? "Unmount Selected" : "Unmount \(selected.count)", systemImage: "externaldrive.badge.minus")
+                                .frame(maxWidth: compact ? CGFloat.infinity : nil)
+                        }
+                        .buttonStyle(MonoButtonStyle(tint: Theme.indigo))
+                        .help("Unmount the ticked drives but keep them connected, so you can mount them again")
+                    }
+                    .disabled(selected.isEmpty || devices.isEjecting)
+                    HStack(spacing: 8) {
+                        Button {
+                            devices.ejectAll()
+                        } label: {
+                            Label("Eject All", systemImage: "eject.fill")
+                                .frame(maxWidth: compact ? CGFloat.infinity : nil)
+                        }
+                        .buttonStyle(MonoButtonStyle(secondary: true))
+                        .help("Safely eject every external drive")
+                        Button {
+                            devices.unmountAll()
+                        } label: {
+                            Label("Unmount All", systemImage: "externaldrive.badge.minus")
+                                .frame(maxWidth: compact ? CGFloat.infinity : nil)
+                        }
+                        .buttonStyle(MonoButtonStyle(secondary: true, tint: Theme.indigo))
+                        .help("Unmount every external drive but keep them connected")
+                    }
+                    .disabled(devices.isEjecting)
+                }
+            }
+
+            // Connected but not mounted
+            if !devices.unmounted.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("NOT MOUNTED").font(.system(size: 11, weight: .bold)).foregroundStyle(.secondary)
+                        Text("\(devices.unmounted.count)").font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.indigo)
+                        Spacer()
+                        if devices.unmounted.count > 1 {
+                            Button("Mount All") { devices.mountAll() }
+                                .buttonStyle(.plain)
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Theme.accent)
+                                .disabled(!devices.mounting.isEmpty)
+                        }
+                    }
+                    ForEach(devices.unmounted) { u in UnmountedTile(volume: u) }
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+
+            if let m = devices.message {
+                HStack(alignment: .top, spacing: 6) {
+                    Image(systemName: devices.isEjecting ? "hourglass" : "info.circle")
+                        .foregroundStyle(Theme.accent)
+                    Text(m).fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.accent.opacity(0.08)))
+            }
+        }
+    }
+}
+
+/// One drive. Click anywhere on the tile to tick it for ejecting.
+struct DriveTile: View {
+    let volume: VolumeInfo
+    var onOpen: ((VolumeInfo) -> Void)? = nil
+    @EnvironmentObject var devices: DeviceStore
+
+    var body: some View {
+        let busy = devices.ejecting.contains(volume.id)
+        let on = devices.isSelected(volume)
+        let tint = volume.isRoot ? Theme.indigo : (volume.isNetwork ? Theme.violet : Theme.accent)
+        HStack(spacing: 12) {
+            // Selection indicator
+            Group {
+                if volume.canEject {
+                    Image(systemName: on ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(on ? Theme.accent : Color.secondary)
+                } else {
+                    Image(systemName: "lock.fill")
+                        .foregroundStyle(Color.secondary.opacity(0.6))
+                        .font(.system(size: 12))
+                }
+            }
+            .font(.system(size: 18))
+            .frame(width: 20)
+
+            Image(systemName: volume.symbol)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(tint)
+                .frame(width: 36, height: 36)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(tint.opacity(0.14)))
+
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Text(volume.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                    Text(volume.kindLabel)
+                        .font(.system(size: 10, weight: .semibold))
+                        .padding(.horizontal, 6).padding(.vertical, 1)
+                        .background(Capsule().fill(Color.primary.opacity(0.07)))
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                    Spacer(minLength: 4)
+                    Text("\(Int((volume.fraction * 100).rounded()))%")
+                        .font(.system(size: 11, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.usage(volume.fraction))
+                }
+                CapacityBar(fraction: volume.fraction, height: 6)
+                Text("\(fmt(volume.free)) free of \(fmt(volume.total))")
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+
+            if busy {
+                ProgressView().controlSize(.small).frame(width: 28)
+            } else if volume.canEject {
+                VStack(spacing: 6) {
+                    Button {
+                        devices.eject(volume)
+                    } label: {
+                        Image(systemName: "eject.fill")
+                            .font(.system(size: 11))
+                            .frame(width: 28, height: 28)
+                            .background(Circle().fill(Theme.accent.opacity(0.12)))
+                            .foregroundStyle(Theme.accent)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Safely eject \(volume.name)")
+                    Button {
+                        devices.unmount(volume)
+                    } label: {
+                        Image(systemName: "minus")
+                            .font(.system(size: 11, weight: .bold))
+                            .frame(width: 28, height: 28)
+                            .background(Circle().fill(Theme.indigo.opacity(0.12)))
+                            .foregroundStyle(Theme.indigo)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Unmount \(volume.name) (stays connected, mount it again any time)")
+                }
+            }
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(on ? Theme.accent.opacity(0.10) : Theme.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(on ? Theme.accent.opacity(0.55) : Theme.stroke, lineWidth: 1)
+        )
+        .opacity(busy ? 0.6 : 1)
+        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .onTapGesture {
+            if volume.canEject && !busy { devices.setSelected(volume, !on) }
+        }
+        .contextMenu {
+            if let onOpen = onOpen {
+                Button("Open in Sweep") { onOpen(volume) }
+            }
+            Button("Open in Finder") { NSWorkspace.shared.open(volume.url) }
+            if volume.canEject {
+                Divider()
+                Button(on ? "Untick" : "Tick for Eject") { devices.setSelected(volume, !on) }
+                Button("Eject \(volume.name)") { devices.eject(volume) }
+                Button("Unmount \(volume.name)") { devices.unmount(volume) }
+            }
+        }
+        .help(volume.canEject ? "Click to tick \(volume.name). Right-click for more." : "This Mac's own disk can't be ejected")
+    }
+}
+
+/// A volume that's connected but not mounted, with a Mount button.
+struct UnmountedTile: View {
+    let volume: UnmountedVolume
+    @EnvironmentObject var devices: DeviceStore
+
+    var body: some View {
+        let busy = devices.mounting.contains(volume.id)
+        HStack(spacing: 12) {
+            Image(systemName: "externaldrive.badge.xmark")
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(Color.secondary)
+                .frame(width: 36, height: 36)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.06)))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(volume.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                Text([volume.size > 0 ? fmt(volume.size) : nil, volume.id, "not mounted"].compactMap { $0 }.joined(separator: " · "))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            if busy {
+                ProgressView().controlSize(.small)
+            } else {
+                Button {
+                    devices.mount(volume)
+                } label: {
+                    Label("Mount", systemImage: "externaldrive.badge.plus")
+                }
+                .buttonStyle(MonoButtonStyle(tint: Theme.accent))
+                .help("Mount \(volume.name) so you can use it again")
+            }
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                .foregroundStyle(Color.primary.opacity(0.2))
+        )
+    }
+}
+
+struct MenuBarDrivesView: View {
+    @EnvironmentObject var devices: DeviceStore
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            DrivesPanel(compact: true)
+            Divider()
+            HStack {
+                Button("Open Sweep") {
+                    NSApp.activate(ignoringOtherApps: true)
+                    openWindow(id: "main")
+                }
+                Spacer()
+                Button("Quit") { NSApp.terminate(nil) }
+            }
+            .buttonStyle(.borderless)
+        }
+        .padding(16)
+        .frame(width: 380)
+        .tint(Theme.accent)
+        .onAppear { devices.refresh() }
+    }
+}
+
+// MARK: - Look & motion (aurora background, shimmer titles, radar)
+
+/// Soft blurred colour blobs that slowly drift. `animated: false` draws them once (cheap).
+struct AuroraBackground: View {
+    var animated = true
+    var intensity: Double = 1
+
+    var body: some View {
+        if animated {
+            TimelineView(.animation(minimumInterval: 1.0 / 30)) { ctx in
+                blobs(ctx.date.timeIntervalSinceReferenceDate)
+            }
+        } else {
+            blobs(12)
+        }
+    }
+
+    func blobs(_ t: Double) -> some View {
+        GeometryReader { g in
+            let w = g.size.width
+            let h = g.size.height
+            ZStack {
+                Circle().fill(Theme.accent.opacity(0.34 * intensity))
+                    .frame(width: w * 0.7, height: w * 0.7)
+                    .offset(x: CGFloat(cos(t * 0.21)) * w * 0.22 - w * 0.25, y: CGFloat(sin(t * 0.17)) * h * 0.18 - h * 0.3)
+                Circle().fill(Theme.indigo.opacity(0.30 * intensity))
+                    .frame(width: w * 0.6, height: w * 0.6)
+                    .offset(x: CGFloat(sin(t * 0.13)) * w * 0.28 + w * 0.3, y: CGFloat(cos(t * 0.19)) * h * 0.2 + h * 0.05)
+                Circle().fill(Theme.violet.opacity(0.22 * intensity))
+                    .frame(width: w * 0.5, height: w * 0.5)
+                    .offset(x: CGFloat(cos(t * 0.11 + 2)) * w * 0.3, y: CGFloat(sin(t * 0.23 + 1)) * h * 0.25 + h * 0.35)
+            }
+            .frame(width: w, height: h)
+            .blur(radius: 90)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+}
+
+/// Big rounded title with a slowly moving teal → blue → violet gradient.
+struct ShimmerTitle: View {
+    let text: String
+    var size: CGFloat = 30
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30)) { ctx in
+            let p = (sin(ctx.date.timeIntervalSinceReferenceDate * 0.9) + 1) / 2
+            Text(text)
+                .font(.system(size: size, weight: .heavy, design: .rounded))
+                .foregroundStyle(LinearGradient(colors: [Theme.accent, Theme.sky, Theme.violet, Theme.accent],
+                                                startPoint: UnitPoint(x: -1 + p, y: 0),
+                                                endPoint: UnitPoint(x: 1 + p, y: 1)))
+        }
+    }
+}
+
+/// Pulsing rings and a sweeping arc, shown while scanning.
+struct RadarPulse: View {
+    var color: Color = Theme.accent
+    var symbol = "externaldrive.fill"
+
+    var body: some View {
+        TimelineView(.animation) { ctx in
+            let t = ctx.date.timeIntervalSinceReferenceDate
+            ZStack {
+                ForEach(0..<3, id: \.self) { i in
+                    let ph = (t * 0.55 + Double(i) / 3).truncatingRemainder(dividingBy: 1)
+                    Circle()
+                        .stroke(color.opacity(0.9 * (1 - ph)), lineWidth: 2)
+                        .scaleEffect(0.3 + ph * 0.9)
+                }
+                Circle()
+                    .trim(from: 0, to: 0.28)
+                    .stroke(AngularGradient(colors: [color.opacity(0), color], center: .center),
+                            style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                    .rotationEffect(.radians(t * 2.6))
+                    .padding(18)
+                Image(systemName: symbol)
+                    .font(.system(size: 30, weight: .semibold))
+                    .foregroundStyle(color)
+                    .scaleEffect(1 + 0.06 * sin(t * 4))
+            }
+        }
+    }
+}
+
+struct Badge: View {
+    let text: String
+    var color: Color = Theme.accent
+    var icon: String? = nil
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if let icon = icon { Image(systemName: icon).font(.system(size: 9, weight: .bold)) }
+            Text(text).font(.system(size: 10, weight: .bold))
+        }
+        .padding(.horizontal, 7)
+        .padding(.vertical, 3)
+        .background(Capsule().fill(color.opacity(0.15)))
+        .foregroundStyle(color)
+        .fixedSize()
     }
 }
 
@@ -1982,13 +2688,14 @@ struct DeviceView: View {
                 .labelsHidden()
                 .frame(width: 200)
                 Button("Open in Finder") { NSWorkspace.shared.open(volume.url) }
-                if volume.isEjectable && !volume.isRoot {
+                if volume.canEject {
                     Button {
                         devices.eject(volume)
                     } label: {
-                        Label("Eject", systemImage: "eject")
+                        Label(devices.ejecting.contains(volume.id) ? "Ejecting…" : "Eject", systemImage: "eject")
                     }
                     .buttonStyle(MonoButtonStyle())
+                    .disabled(devices.ejecting.contains(volume.id))
                 }
             }
             .padding(16)

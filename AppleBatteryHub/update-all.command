@@ -69,6 +69,7 @@ fi
 echo "== Installing on $NAME…"
 xcrun devicectl device install app --device "$CORE_ID" "$BUILD/iphone/Build/Products/Debug-iphoneos/BatteryHub.app" \
   >> build-logs/iphone-install.log 2>&1 && IPHONE=installed || IPHONE=install-failed
+[ "$IPHONE" = installed ] && date +%s > build-logs/last-iphone-install
 # Not launched from here: an app started over the cable is stopped when the cable is unplugged,
 # which would cut the Bluetooth link. Open Battery Hub on the iPhone yourself instead.
 xcrun devicectl device process launch --device "$CORE_ID" com.nileshhaldar.batteryhub >> build-logs/iphone-install.log 2>&1 \

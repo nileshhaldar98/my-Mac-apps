@@ -300,9 +300,10 @@ final class MacHubModel: ObservableObject {
         guard body != lastDiagnostics else { return }
         lastDiagnostics = body
         // Developer diagnostics: written next to the project if it exists on this Mac.
-        let dir = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Developer/AppleBatteryHub/build-logs", isDirectory: true)
-        guard FileManager.default.fileExists(atPath: dir.path) else { return }
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let candidates = ["Developer/my-Mac-apps/AppleBatteryHub/build-logs", "Developer/AppleBatteryHub/build-logs"]
+            .map { home.appendingPathComponent($0, isDirectory: true) }
+        guard let dir = candidates.first(where: { FileManager.default.fileExists(atPath: $0.path) }) else { return }
         let url = dir.appendingPathComponent("live-status.txt")
         try? ("written: \(f.string(from: .now))\n" + body).write(to: url, atomically: true, encoding: .utf8)
     }

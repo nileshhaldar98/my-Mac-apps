@@ -19,6 +19,13 @@
 - Bar chart of junk by category.
 - Home folder analytics: space by file type (donut), by last change (columns), biggest folders (bars) and biggest files (with Show in Finder and Move to Trash).
 
+**Drives & safe eject** (top of the Overview, and in the menu bar)
+- Every connected drive with a tick box. Tick the ones you want, then **Eject Selected**, or use **Eject All** for every external drive.
+- The **⏏ icon in the menu bar** shows the same list with tick boxes, Eject Selected and Eject All, even when the Sweep window is closed. ⌥⌘E also ejects all drives.
+- Ejecting is always safe: macOS finishes any pending writes first, and if a file or app is still using a drive it won't force it. Sweep tells you which drive is busy instead.
+- **Unmount** (per drive, Unmount Selected, Unmount All, ⌥⌘U) takes a drive offline but leaves it connected. It then shows under **Not mounted**, where **Mount** or **Mount All** (⌥⌘M) brings it back without unplugging.
+- This Mac's own disk can't be ticked, ejected or unmounted.
+
 **Devices** (every mounted drive: this Mac, external disks, USB sticks, SD cards, network shares)
 - Updates automatically when you plug in or eject a drive.
 - **Files** tab: a Finder-style browser with breadcrumbs. Folder sizes are worked out automatically and shown with size bars. A chart shows what's taking space in the current folder. Sort by size, name or date. Hidden files can be shown. Double-click to open, right-click for Show in Finder, Copy Path or Move to Trash. Tick items to remove several at once.

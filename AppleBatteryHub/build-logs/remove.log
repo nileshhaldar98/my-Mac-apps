@@ -1,0 +1,32 @@
+This permanently deletes Battery Hub, Xcode and their data. Press Return to continue, or close this window to cancel.
+== 1. Stopping Battery Hub and its auto-renew job
+== 2. Removing Battery Hub from the iPhone (needs Xcode, so this runs first)
+removed Battery Hub (and all its data) from the iPhone
+== 3. Removing the Mac app, widgets and data
+removed: /Applications/BatteryHub.app
+removed: /Users/nileshhaldar/Library/Group Containers/group.com.nileshhaldar.batteryhub
+removed: /Users/nileshhaldar/Library/Group Containers/Q9R38YPNA2.com.nileshhaldar.batteryhub
+removed: /Users/nileshhaldar/Library/Containers/com.nileshhaldar.batteryhub.mac.widgets
+removed: /Users/nileshhaldar/Library/Preferences/com.nileshhaldar.batteryhub.mac.plist
+removed: /Users/nileshhaldar/Library/Application Scripts/com.nileshhaldar.batteryhub.mac.widgets
+removed: /Users/nileshhaldar/Library/Application Scripts/group.com.nileshhaldar.batteryhub
+removed: /Users/nileshhaldar/Library/Application Scripts/Q9R38YPNA2.com.nileshhaldar.batteryhub
+removed: /Users/nileshhaldar/Library/Mobile Documents/com~apple~CloudDocs/Battery Hub
+removed: /var/folders/1p/pjxy07wn34g0pj4199kf8_9r0000gn/T//BatteryHubBuild
+== 4. Removing XcodeGen
+Uninstalling /opt/homebrew/Cellar/xcodegen/2.49.0... (38 files, 10MB)
+==> Autoremoving 1 unneeded formula:
+icu4c@77
+Uninstalling /opt/homebrew/Cellar/icu4c@77/77.1... (277 files, 85.2MB)
+== 5. Removing Xcode's data in your account
+removed: /Users/nileshhaldar/Library/Developer/Xcode
+removed: /Users/nileshhaldar/Library/Developer/CoreSimulator
+removed: /Users/nileshhaldar/Library/Preferences/com.apple.dt.Xcode.plist
+removed: /Users/nileshhaldar/Library/Preferences/com.apple.dt.xcodebuild.plist
+removed: /Users/nileshhaldar/Library/HTTPStorages/com.apple.dt.Xcode
+== 6. Removing Xcode itself and the shared simulator files (macOS will ask for your password)
+
+removed: '/Applications/Xcode.app' '/Library/Developer/CoreSimulator'
+
+== Done. Kept: the project source code (this folder) and the Command Line Tools (git, Homebrew need them).
+== You can close this window.
