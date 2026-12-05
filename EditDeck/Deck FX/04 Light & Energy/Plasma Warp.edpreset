@@ -1,0 +1,20 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Turbulent Displace",
+   "set": {
+    "Amount": 80,
+    "Size": 60,
+    "Complexity": 3
+   }
+  },
+  {
+   "name": "Echo Glow",
+   "set": {
+    "Intensity": 70
+   }
+  }
+ ]
+}

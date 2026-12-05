@@ -1,0 +1,30 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Camera Shake",
+   "set": {
+    "Speed": 200,
+    "Motion Blur": 50
+   },
+   "keys": [
+    {
+     "p": "Master",
+     "at": "start",
+     "k": [
+      [
+       0,
+       100
+      ],
+      [
+       0.5,
+       0
+      ]
+     ],
+     "ease": 1
+    }
+   ]
+  }
+ ]
+}

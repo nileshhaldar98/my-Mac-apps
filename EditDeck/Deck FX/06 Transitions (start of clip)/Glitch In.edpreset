@@ -1,0 +1,46 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "RGB Split",
+   "keys": [
+    {
+     "p": "Horizontal Split",
+     "at": "start",
+     "k": [
+      [
+       0,
+       15
+      ],
+      [
+       0.2,
+       0
+      ]
+     ],
+     "ease": 1
+    }
+   ]
+  },
+  {
+   "name": "Turbulent Displace",
+   "keys": [
+    {
+     "p": "Amount",
+     "at": "start",
+     "k": [
+      [
+       0,
+       80
+      ],
+      [
+       0.2,
+       0
+      ]
+     ],
+     "ease": 1
+    }
+   ]
+  }
+ ]
+}

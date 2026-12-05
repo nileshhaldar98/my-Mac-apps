@@ -1,0 +1,15 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Echo",
+   "set": {
+    "Echo Time (seconds)": -0.033,
+    "Number Of Echoes": 6,
+    "Starting Intensity": 1,
+    "Decay": 0.7
+   }
+  }
+ ]
+}

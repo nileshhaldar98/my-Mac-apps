@@ -1,0 +1,55 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Offset",
+   "keys": [
+    {
+     "p": "Shift Center To",
+     "at": "start",
+     "k": [
+      [
+       0,
+       [
+        -0.5,
+        0.5
+       ]
+      ],
+      [
+       0.25,
+       [
+        0.5,
+        0.5
+       ]
+      ]
+     ],
+     "ease": 1
+    }
+   ]
+  },
+  {
+   "name": "Directional Blur",
+   "set": {
+    "Angle": 90
+   },
+   "keys": [
+    {
+     "p": "Amount",
+     "at": "start",
+     "k": [
+      [
+       0,
+       90
+      ],
+      [
+       0.25,
+       0
+      ]
+     ],
+     "ease": 1
+    }
+   ]
+  }
+ ]
+}

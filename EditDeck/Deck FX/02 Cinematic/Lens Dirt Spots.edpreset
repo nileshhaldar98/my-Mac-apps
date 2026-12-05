@@ -1,0 +1,15 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Light Leaks",
+   "set": {
+    "Strike Amount": 0,
+    "Spot Amount": 85,
+    "Softness": 60,
+    "Speed": 2
+   }
+  }
+ ]
+}

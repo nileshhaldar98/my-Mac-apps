@@ -1,0 +1,16 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Wonder Glow",
+   "set": {
+    "Intensity": 45,
+    "Highlights Only": 70,
+    "Size": 30,
+    "Colorize": 60,
+    "Chromatic Aberration": 20
+   }
+  }
+ ]
+}

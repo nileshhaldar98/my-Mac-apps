@@ -1,0 +1,26 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Color And Contrast",
+   "set": {
+    "Temperature": 30,
+    "Saturation": 0.8,
+    "Contrast": 0.9
+   }
+  },
+  {
+   "name": "Noise",
+   "set": {
+    "Intensity": 40
+   }
+  },
+  {
+   "name": "Vignette",
+   "set": {
+    "Vignette": 50
+   }
+  }
+ ]
+}

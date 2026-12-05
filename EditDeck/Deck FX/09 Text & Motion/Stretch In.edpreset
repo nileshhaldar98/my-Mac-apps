@@ -1,0 +1,31 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Transform",
+   "set": {
+    "Use Composition Shutter": false,
+    "Shutter Angle": 180,
+    "Uniform Scale": false
+   },
+   "keys": [
+    {
+     "p": "Scale Width",
+     "at": "start",
+     "k": [
+      [
+       0,
+       0
+      ],
+      [
+       0.3,
+       100
+      ]
+     ],
+     "ease": 1
+    }
+   ]
+  }
+ ]
+}

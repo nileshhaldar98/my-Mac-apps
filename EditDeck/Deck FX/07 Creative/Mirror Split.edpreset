@@ -1,0 +1,15 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Mirror",
+   "set": {
+    "Reflection Center": [
+     0.5,
+     0.5
+    ]
+   }
+  }
+ ]
+}

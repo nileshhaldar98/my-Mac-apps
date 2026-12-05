@@ -1,0 +1,12 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Noise",
+   "set": {
+    "Intensity": 60
+   }
+  }
+ ]
+}

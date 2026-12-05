@@ -1,0 +1,58 @@
+#!/bin/bash
+# Edit Deck postinstall: enable unsigned CEP panels, remove old dev copy,
+# ask where the asset library should live and create its folders.
+USER_NAME=$(stat -f%Su /dev/console)
+[ -z "$USER_NAME" ] || [ "$USER_NAME" = "root" ] && exit 0
+USER_ID=$(id -u "$USER_NAME")
+USER_HOME=$(dscl . -read "/Users/$USER_NAME" NFSHomeDirectory | awk '{print $2}')
+as_user() { launchctl asuser "$USER_ID" sudo -u "$USER_NAME" "$@"; }
+
+for v in 9 10 11 12 13 14; do as_user defaults write "com.adobe.CSXS.$v" PlayerDebugMode 1; done
+rm -rf "$USER_HOME/Library/Application Support/Adobe/CEP/extensions/com.editdeck.panel"
+
+CONF_DIR="$USER_HOME/Library/Application Support/Edit Deck"
+CONF="$CONF_DIR/config.json"
+if [ -f "$CONF" ]; then exit 0; fi
+
+DEFAULT="$USER_HOME/Movies/Edit Deck Library"
+CHOICE=$(as_user /usr/bin/osascript <<OSA 2>/dev/null
+try
+  set b to button returned of (display dialog "Where should Edit Deck keep your assets?" & return & return & "It creates folders for Transitions, Effects, LUTs, Fonts, Titles, Motion Graphics, Overlays, Backgrounds, SFX, Music and more. Just paste assets into them — Edit Deck installs them for you." buttons {"Choose Folder…", "Use ~/Movies/Edit Deck Library"} default button 2 with title "Edit Deck" with icon note)
+  if b is "Choose Folder…" then
+    return POSIX path of (choose folder with prompt "Choose a folder for your Edit Deck library")
+  end if
+end try
+return "$DEFAULT"
+OSA
+)
+[ -z "$CHOICE" ] && CHOICE="$DEFAULT"
+CHOICE="${CHOICE%/}"
+if [ "$CHOICE" != "$DEFAULT" ]; then
+  base=$(basename "$CHOICE" | tr '[:upper:]' '[:lower:]')
+  count=$(ls -A "$CHOICE" 2>/dev/null | grep -v '^\.' | wc -l | tr -d ' ')
+  case "$base" in *"edit deck"*|*librar*|*assets*) ;; *) [ "$count" != "0" ] && CHOICE="$CHOICE/Edit Deck Library";; esac
+fi
+
+make() { as_user mkdir -p "$CHOICE/$1"; as_user /bin/sh -c "[ -f \"\$0/.what goes here.txt\" ] || printf '%s\n' \"\$1\" > \"\$0/.what goes here.txt\"" "$CHOICE/$1" "$2"; }
+make "Drop Here" "Paste anything here — Edit Deck sorts it into the right folder for you."
+make "Transitions" "Transition templates (.mogrt), presets (.edpreset/.prfpset) and transition clips."
+make "Effects" "Effect presets (.edpreset, .prfpset)."
+make "Presets" "Presets you save with Edit Deck land here."
+make "LUTs" ".cube / .3dl files. Installed into Lumetri › Creative › Look automatically."
+make "Fonts" ".ttf / .otf fonts. Installed into macOS automatically."
+make "Titles" "Text / title templates (.mogrt). Also added to Essential Graphics."
+make "Motion Graphics" "Motion graphics templates (.mogrt). Also added to Essential Graphics."
+make "Overlays" "Light leaks, film grain, dust, flares, textures."
+make "Backgrounds" "Background videos and images."
+make "SFX" "Sound effects."
+make "Music" "Music tracks."
+make "Footage" "B-roll and stock footage."
+make "Images" "Images, icons, logos, PNG elements."
+make "Projects" "Reusable Premiere projects (.prproj)."
+make "Downloads" "Files from the Get tab."
+
+ESC=$(printf '%s' "$CHOICE" | sed 's/\\/\\\\/g; s/"/\\"/g')
+as_user mkdir -p "$CONF_DIR"
+as_user /bin/sh -c "printf '{\n  \"libraryRoot\": \"%s\"\n}\n' \"\$0\" > \"\$1\"" "$ESC" "$CONF"
+as_user /usr/bin/open "$CHOICE" >/dev/null 2>&1 &
+exit 0

@@ -1,0 +1,64 @@
+# Edit Deck — builds the installer + DMG on a Mac runner and publishes a GitHub Release
+# for every new version. Bump the version (EditDeck/build.sh 1.6.0), add a CHANGELOG entry,
+# push to main → a release "Edit Deck 1.6.0" appears with the DMG attached.
+# Pushing again with the same version just re-builds (as a downloadable artifact) without a new release.
+name: Edit Deck release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "EditDeck/**"
+      - ".github/workflows/editdeck-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: editdeck-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: EditDeck
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build installer and DMG
+        run: |
+          chmod +x build.sh installer/scripts/postinstall
+          ./build.sh
+          echo "VERSION=$(cat dist/VERSION)" >> "$GITHUB_ENV"
+
+      - name: Keep the build as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Edit-Deck-${{ env.VERSION }}
+          path: |
+            EditDeck/dist/Edit Deck.dmg
+            EditDeck/dist/Edit Deck Installer.pkg
+
+      - name: Publish release (only for a new version)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="editdeck-v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists — bump the version to publish a new one."
+            exit 0
+          fi
+          # release notes = this version's section of CHANGELOG.md
+          awk -v v="$VERSION" '$0 ~ "^## "v {on=1; next} /^## / {on=0} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          [ -s "$RUNNER_TEMP/notes.md" ] || echo "Edit Deck $VERSION" > "$RUNNER_TEMP/notes.md"
+          cp "dist/Edit Deck.dmg" "$RUNNER_TEMP/Edit-Deck-$VERSION.dmg"
+          cp "dist/Edit Deck Installer.pkg" "$RUNNER_TEMP/Edit-Deck-Installer-$VERSION.pkg"
+          gh release create "$TAG" \
+            "$RUNNER_TEMP/Edit-Deck-$VERSION.dmg" \
+            "$RUNNER_TEMP/Edit-Deck-Installer-$VERSION.pkg" \
+            --title "Edit Deck $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --target "$GITHUB_SHA"

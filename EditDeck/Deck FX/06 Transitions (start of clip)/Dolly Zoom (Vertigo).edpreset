@@ -1,0 +1,63 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Transform",
+   "set": {
+    "Uniform Scale": true
+   },
+   "keys": [
+    {
+     "p": "Scale Height",
+     "at": "start",
+     "k": [
+      [
+       0,
+       100
+      ]
+     ],
+     "ease": 1
+    },
+    {
+     "p": "Scale Height",
+     "at": "end",
+     "k": [
+      [
+       0,
+       125
+      ]
+     ],
+     "ease": 1
+    }
+   ]
+  },
+  {
+   "name": "Lens Distortion",
+   "keys": [
+    {
+     "p": "Curvature",
+     "at": "start",
+     "k": [
+      [
+       0,
+       0
+      ]
+     ],
+     "ease": 1
+    },
+    {
+     "p": "Curvature",
+     "at": "end",
+     "k": [
+      [
+       0,
+       -30
+      ]
+     ],
+     "ease": 1
+    }
+   ]
+  }
+ ]
+}

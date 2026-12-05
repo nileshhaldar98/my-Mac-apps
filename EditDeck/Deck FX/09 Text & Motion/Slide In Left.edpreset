@@ -1,0 +1,57 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Opacity",
+   "keys": [
+    {
+     "p": "Opacity",
+     "at": "start",
+     "k": [
+      [
+       0,
+       0
+      ],
+      [
+       0.3,
+       100
+      ]
+     ],
+     "ease": 1
+    }
+   ]
+  },
+  {
+   "name": "Transform",
+   "set": {
+    "Uniform Scale": true,
+    "Use Composition Shutter": false,
+    "Shutter Angle": 360
+   },
+   "keys": [
+    {
+     "p": "Position",
+     "at": "start",
+     "k": [
+      [
+       0,
+       [
+        0.2,
+        0.5
+       ]
+      ],
+      [
+       0.35,
+       [
+        0.5,
+        0.5
+       ]
+      ]
+     ],
+     "ease": 1
+    }
+   ]
+  }
+ ]
+}

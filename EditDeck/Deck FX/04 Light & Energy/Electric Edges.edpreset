@@ -1,0 +1,20 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Edge Glow",
+   "set": {
+    "Intensity": 100,
+    "Size": 10
+   }
+  },
+  {
+   "name": "Turbulent Displace",
+   "set": {
+    "Amount": 12,
+    "Size": 8
+   }
+  }
+ ]
+}

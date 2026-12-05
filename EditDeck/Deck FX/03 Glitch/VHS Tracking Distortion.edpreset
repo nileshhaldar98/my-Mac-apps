@@ -1,0 +1,34 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Wave Warp",
+   "set": {
+    "Wave Height": 4,
+    "Wave Width": 400,
+    "Direction": 0,
+    "Wave Speed": 3
+   }
+  },
+  {
+   "name": "RGB Split",
+   "set": {
+    "Horizontal Split": 3
+   }
+  },
+  {
+   "name": "Noise",
+   "set": {
+    "Intensity": 35
+   }
+  },
+  {
+   "name": "Channel Blur",
+   "set": {
+    "Red": 4,
+    "Blue": 2
+   }
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Brush Strokes",
+   "set": {
+    "Brush Size": 3,
+    "Stroke Length": 4,
+    "Blend With Original": 0.2
+   }
+  },
+  {
+   "name": "Fast Blur",
+   "set": {
+    "Blurriness": 3
+   }
+  },
+  {
+   "name": "Posterize",
+   "set": {
+    "Amount": 30
+   }
+  }
+ ]
+}

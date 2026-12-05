@@ -1,0 +1,18 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Spherize",
+   "set": {
+    "Radius": 400
+   }
+  },
+  {
+   "name": "Lens Distortion",
+   "set": {
+    "Curvature": 20
+   }
+  }
+ ]
+}

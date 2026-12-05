@@ -1,0 +1,20 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Brush Strokes",
+   "set": {
+    "Brush Size": 4,
+    "Stroke Length": 8,
+    "Stroke Density": 2
+   }
+  },
+  {
+   "name": "Posterize",
+   "set": {
+    "Amount": 40
+   }
+  }
+ ]
+}

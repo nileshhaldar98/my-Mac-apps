@@ -1,0 +1,13 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Color And Contrast",
+   "set": {
+    "Saturation": 0.55,
+    "Contrast": 1.3
+   }
+  }
+ ]
+}

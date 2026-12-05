@@ -1,0 +1,19 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Hue/Saturation",
+   "set": {
+    "Hue": 170,
+    "Saturation": 60
+   }
+  },
+  {
+   "name": "Wonder Glow",
+   "set": {
+    "Intensity": 40
+   }
+  }
+ ]
+}

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Edit Deck — User Guide</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 10.5pt/1.5 -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; color: #1c2130; }
+  h1, h2, h3 { color: #0e1014; line-height: 1.2; }
+  h2 { font-size: 17pt; margin: 0 0 4mm; padding-top: 2mm; display: flex; align-items: center; gap: 3mm; }
+  h2 .n { width: 9mm; height: 9mm; border-radius: 2.5mm; background: linear-gradient(120deg,#ff3b30,#ff8a00 55%,#ffd60a); color: #1a0b00;
+    font-size: 11pt; display: inline-grid; place-items: center; flex: none; }
+  h3 { font-size: 11.5pt; margin: 5mm 0 1.5mm; }
+  p { margin: 0 0 2.5mm; }
+  section { page-break-before: always; }
+  @page cover { margin: 0; }
+  .cover { page: cover; width: 210mm; height: 296mm; display: flex; flex-direction: column; justify-content: space-between;
+    background: #0f0d0c; color: #ffffff; padding: 30mm 22mm 22mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .cover .logo { width: 18mm; height: 18mm; border-radius: 5mm; background: linear-gradient(120deg,#ff3b30,#ff8a00 55%,#ffd60a); display: grid; place-items: center; }
+  .cover .logo svg { width: 11mm; height: 11mm; stroke: #1a0b00; stroke-width: 2.2; fill: none; }
+  .cover h1 { color: #fff; font-size: 40pt; margin: 10mm 0 3mm; letter-spacing: -.01em; }
+  .cover h1 span { background: linear-gradient(120deg,#ff3b30,#ff8a00 55%,#ffd60a); -webkit-background-clip: text; color: transparent; }
+  .cover .sub { font-size: 14pt; color: #9aa3b4; max-width: 140mm; }
+  .cover .pills { display: flex; flex-wrap: wrap; gap: 2.5mm; margin-top: 10mm; }
+  .cover .pills span { border: 1px solid rgba(255,255,255,.15); border-radius: 20mm; padding: 1.5mm 4mm; font-size: 9.5pt; color: #cfd6e2; }
+  .cover .foot { color: #6d7586; font-size: 9pt; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9.8pt; }
+  th { text-align: left; background: #f1f4f8; color: #4a5366; font-weight: 600; font-size: 8.8pt; text-transform: uppercase; letter-spacing: .04em; }
+  th, td { padding: 2mm 2.5mm; border-bottom: 1px solid #e4e8ef; vertical-align: top; }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  kbd { font: 600 8.5pt ui-monospace, "SF Mono", monospace; border: 1px solid #c9d0dc; border-bottom-width: 2px; border-radius: 1.2mm; padding: .3mm 1.3mm; background: #fafbfc; }
+  code { font: 9pt ui-monospace, "SF Mono", monospace; background: #f1f4f8; padding: .3mm 1.2mm; border-radius: 1mm; }
+  pre { font: 9pt ui-monospace, "SF Mono", monospace; background: #0e1014; color: #ffe9c7; padding: 3mm 4mm; border-radius: 2mm; margin: 2mm 0 4mm; white-space: pre-wrap; }
+  .tip { border-left: 1mm solid #ff8a00; background: #fff4e8; padding: 2.5mm 4mm; border-radius: 0 2mm 2mm 0; margin: 3mm 0; }
+  .warn { border-left: 1mm solid #f5b84b; background: #fff8ea; padding: 2.5mm 4mm; border-radius: 0 2mm 2mm 0; margin: 3mm 0; }
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 2mm 0 4mm; }
+  .steps li { counter-increment: s; position: relative; padding: 0 0 2.5mm 9mm; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: .2mm; width: 6mm; height: 6mm; border-radius: 50%;
+    background: #0e1014; color: #ffb020; font-size: 8.5pt; font-weight: 700; display: grid; place-items: center; }
+  .map { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.5mm; margin: 3mm 0 5mm; }
+  .map div { border: 1px solid #e4e8ef; border-radius: 2.5mm; padding: 3mm; }
+  .map b { display: block; font-size: 10.5pt; margin-bottom: 1mm; }
+  .map span { font-size: 8.8pt; color: #5a6376; }
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5mm 6mm; margin: 2mm 0 4mm; font-size: 9.5pt; }
+  .legend i { font-style: normal; display: inline-grid; place-items: center; width: 6mm; height: 6mm; border-radius: 1.6mm; margin-right: 2mm; font-weight: 700; }
+  .toc { columns: 2; font-size: 10.5pt; margin: 3mm 0; }
+  .toc div { margin-bottom: 1.5mm; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div>
+    <div class="logo"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="4" rx="1"/><rect x="4" y="11" width="16" height="4" rx="1"/><rect x="4" y="17" width="10" height="3" rx="1"/></svg></div>
+    <h1>Edit <span>Deck</span></h1>
+    <div class="sub">The all-in-one dockable panel for Premiere Pro: faster cuts, 91 free Deck FX effects and text animations, your whole asset library one search away with auto-install, LUTs, guides, reusable projects and link downloads.</div>
+    <div class="pills"><span>Edit</span><span>Effects</span><span>Library</span><span>Presets</span><span>Motion blur</span><span>Get (downloads)</span><span>Organize</span><span>Quick search</span><span>Deck FX</span><span>Text animations</span><span>LUTs</span><span>Guides</span><span>Projects</span><span>Auto-install</span></div>
+  </div>
+  <div class="foot">User Guide · Version 1.1 · For Adobe Premiere Pro 2022 and newer on macOS</div>
+</div>
+
+<section>
+  <h2>Contents</h2>
+  <div class="toc">
+    <div>1. Getting started</div><div>2. Panel tour</div><div>3. Edit tab</div><div>4. Effects tab</div>
+    <div>5. Library tab</div><div>6. Presets</div><div>7. Get tab (downloads)</div><div>8. Organize tab</div>
+    <div>9. Quick search</div><div>10. Keyboard shortcuts</div><div>11. Library folder &amp; auto-install</div><div>12. Deck FX &amp; text animations</div><div>13. LUTs</div><div>14. Guides &amp; safe areas</div><div>15. Reusable projects</div><div>16. Custom shortcuts &amp; settings</div><div>17. Tips &amp; troubleshooting</div>
+  </div>
+
+  <h2 style="margin-top:8mm"><span class="n">1</span>Getting started</h2>
+  <ol class="steps">
+    <li>Quit Premiere Pro, then double-click <b>Edit Deck Installer.pkg</b> (first time: right-click → <b>Open</b>, because it isn't notarised).</li>
+    <li>When asked, pick where your asset library lives (or keep <code>~/Movies/Edit Deck Library</code>). The folders are created for you — see section 11.</li>
+    <li>Open Premiere Pro → <b>Window → Extensions → Edit Deck</b>.</li>
+    <li><b>Dock it:</b> drag the Edit Deck tab onto any panel frame (e.g. next to Effects or under the Program monitor). Premiere keeps it there in your workspace; use <b>Window → Workspaces → Save as New Workspace</b> to lock it in.</li>
+    <li>Open a sequence. Most buttons work on the <b>active sequence</b> and the <b>clips you have selected</b>.</li>
+  </ol>
+  <div class="tip"><b>How every button works:</b> select clips in the Timeline (or park the playhead), then click. The status bar at the bottom of the panel turns <b style="color:#d99a00">yellow</b> with what happened, or <b style="color:#d6455a">red</b> with what to fix — e.g. “Select one or more clips in the timeline.”</div>
+  <div class="tip"><b>Undo works.</b> Every action is a normal Premiere edit, so <kbd>⌘Z</kbd> reverses it.</div>
+
+  <h2 style="margin-top:8mm"><span class="n">2</span>Panel tour</h2>
+  <p>Five tabs along the top, a <b>Quick search</b> button in the header, and a live status bar showing the active sequence and how many clips are selected.</p>
+  <div class="map">
+    <div><b>Edit</b><span>Cut, ripple delete, lift, navigate edits, markers</span></div>
+    <div><b>Effects</b><span>Apply effects, favourites, transitions, quick motion, motion blur</span></div>
+    <div><b>Library</b><span>Search, preview &amp; add assets, Premiere effects and your presets</span></div>
+    <div><b>Get</b><span>Paste a link, choose MP4 or MP3, download into your library</span></div>
+    <div><b>Organize</b><span>Project bins, auto-sort, labels, track locks/mutes</span></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">3</span>Edit tab</h2>
+  <h3>Cut at playhead</h3>
+  <table>
+    <tr><th>Button</th><th>What it does</th></tr>
+    <tr><td>All tracks</td><td>Cuts every unlocked video and audio track at the playhead.</td></tr>
+    <tr><td>Targeted</td><td>Cuts only tracks that are targeted (blue track headers).</td></tr>
+    <tr><td>Selected</td><td>Cuts only the tracks of selected clips that sit under the playhead.</td></tr>
+  </table>
+  <h3>Remove</h3>
+  <table>
+    <tr><th>Button</th><th>What it does</th></tr>
+    <tr><td>Ripple delete</td><td>Deletes the selected clips and slides everything after them on that track left to close the gap.</td></tr>
+    <tr><td>Lift</td><td>Deletes the selected clips and leaves the gap.</td></tr>
+    <tr><td>Enable / off</td><td>Toggles the selected clips on/off (like Shift+E).</td></tr>
+  </table>
+  <h3>Navigate</h3>
+  <table>
+    <tr><th>Button</th><th>What it does</th></tr>
+    <tr><td>Prev / Next edit</td><td>Jumps the playhead to the previous/next cut on any track.</td></tr>
+    <tr><td>Set In/Out</td><td>Sets the sequence In and Out points around the selected clips.</td></tr>
+    <tr><td>Subsequence</td><td>Makes a new sequence from the In–Out range.</td></tr>
+  </table>
+  <h3>Markers</h3>
+  <p>Type a name, pick a colour, then <b>At playhead</b>. <b>On selected clips</b> drops a marker at the start of each selected clip, named after the clip.</p>
+
+  <h2 style="margin-top:8mm"><span class="n">4</span>Effects tab</h2>
+  <h3>Apply effect to selection</h3>
+  <p>Start typing an effect name — the box suggests every effect installed in your Premiere. Choose <b>Video</b> or <b>Audio</b>, then <b>Apply</b>. <b>Favourite</b> saves it as a chip below for one-click reuse (× removes it).</p>
+  <h3>Transition</h3>
+  <p>Pick a transition (default Cross Dissolve / Constant Power for audio), where to put it (both ends, start, end) and its length in seconds, then <b>Add transition</b>.</p>
+  <div class="warn">If a clip has little extra footage past its in/out point, Premiere makes the transition shorter than you asked.</div>
+  <h3>Quick motion</h3>
+  <table>
+    <tr><th>Tile</th><th>What it does</th></tr>
+    <tr><td>Punch in / out</td><td>Scales selected clips up 10% / back down.</td></tr>
+    <tr><td>Reset scale</td><td>Motion → Scale back to 100.</td></tr>
+    <tr><td>Opacity 50 / 100</td><td>Sets clip opacity.</td></tr>
+    <tr><td>Flip H</td><td>Adds Horizontal Flip.</td></tr>
+    <tr><td>Motion blur / Blur 360°</td><td>Adds a <b>Transform</b> effect with its own shutter angle (180° natural, 360° heavy).</td></tr>
+  </table>
+  <div class="tip"><b>Motion blur only shows on movement made with that Transform effect.</b> Keyframe Transform's Position, Scale or Rotation (not the built-in Motion) and the blur appears automatically.</div>
+</section>
+
+<section>
+  <h2><span class="n">5</span>Library tab</h2>
+  <p>Your whole asset collection — plus every Premiere effect and transition — in one searchable list. No more File → Import.</p>
+  <h3>Where the assets come from</h3>
+  <p>The Library reads the folders listed under <b>⚙ → Library folders</b> (starts with <code>~/Files/Video Editing/Assets</code>). Each top-level folder becomes a category chip (Sound Effects, Overlays &amp; Textures, Transitions, Motion Graphics &amp; Titles, …). <b>Add folder</b> adds another location. New files dropped into these folders <b>appear automatically</b>.</p>
+  <h3>What the colours mean</h3>
+  <div class="legend">
+    <div><i style="background:#efe9ff;color:#7c5ce0">♪</i>Audio — SFX, music (wav, mp3, aif…)</div>
+    <div><i style="background:#e7f1ff;color:#2f7fe0">▶</i>Video — overlays, transitions (mp4, mov…)</div>
+    <div><i style="background:#fff3dd;color:#c98a12">▣</i>Images — png, jpg, psd, gif</div>
+    <div><i style="background:#ffe8f3;color:#d5468f">T</i>Motion Graphics templates (.mogrt)</div>
+    <div><i style="background:#e3fbf6;color:#14a88d">◆</i>Your saved presets</div>
+    <div><i style="background:#e6faee;color:#2fa865">ƒ</i>Premiere effects (video &amp; audio)</div>
+    <div><i style="background:#e4f9fd;color:#1597ad">⇄</i>Premiere transitions</div>
+    <div><i style="background:#fff5dc;color:#c98a12">⚡</i>Quick actions (motion blur, punch in…)</div>
+  </div>
+  <h3>Find → preview → add</h3>
+  <ol class="steps">
+    <li><b>Search:</b> press <kbd>/</kbd> and type, e.g. <i>whoosh</i>, <i>light leak</i>, <i>glitch</i>. Narrow with the category chips, the folder menu and the type menu (Audio, Video, Images, Templates, Presets, Effects, Transitions, ★ Favourites, Recent).</li>
+    <li><b>Preview:</b> click a row (or <kbd>Space</kbd>). Audio and video play right in the panel; images show; presets list what they contain.</li>
+    <li><b>Add:</b> double-click, press <kbd>↵</kbd>, click <b>+</b>, or <b>drag the row onto the Timeline</b>.</li>
+  </ol>
+  <h3>Where things land</h3>
+  <table>
+    <tr><th>Item</th><th>What happens</th></tr>
+    <tr><td>Audio</td><td>Placed at the playhead on the lowest free audio track.</td></tr>
+    <tr><td>Video / image</td><td>Placed at the playhead on the first free track <b>above</b> what's already there — perfect for overlays and B-roll.</td></tr>
+    <tr><td>Template</td><td>Added as a Motion Graphics clip at the playhead.</td></tr>
+    <tr><td>Effect / transition / preset / quick action</td><td>Applied to the <b>selected clips</b>.</td></tr>
+  </table>
+  <p>Prefer a fixed track? Change <b>Auto</b> next to the search box to V1–V12 or A1–A16. Imported files go into a tidy <b>Edit Deck Library → &lt;category&gt;</b> bin, and are imported only once — adding the same sound again reuses it.</p>
+  <p>Hover a row and click <b>★</b> to favourite it; the <b>Recent</b> filter lists your last 50 used items.</p>
+</section>
+
+<section>
+  <h2><span class="n">6</span>Presets — save a look once, reuse it forever</h2>
+  <ol class="steps">
+    <li>Style one clip the way you like (effects, blur amount, scale, position, opacity…).</li>
+    <li>Select it and press <kbd>⌘⇧S</kbd> (or <b>Library → Save preset</b>).</li>
+    <li>Type a name, press <kbd>↵</kbd>. It now shows in the Library with a ◆ icon under <b>Presets</b>.</li>
+    <li>Later: select any clips → find the preset → <kbd>↵</kbd>. The same effects, in the same order, with the same settings are applied.</li>
+  </ol>
+  <p>Presets are small <code>.edpreset</code> files in <code>&lt;first library folder&gt;/Presets</code> — back them up or share them like any file. Saving with an existing name updates that preset.</p>
+  <div class="warn">Presets store fixed values, not keyframes. Premiere's own <code>.prfpset</code> presets can't be read or created by panels, so keep using the Effects panel for those.</div>
+
+  <h2 style="margin-top:8mm"><span class="n">7</span>Get tab — download from a link</h2>
+  <ol class="steps">
+    <li>Paste a YouTube or Instagram link (it checks automatically), or press <b>Check</b>.</li>
+    <li>See the title, channel and length, then choose: <b>Video · Best</b>, <b>1080p</b>, <b>720p</b> or <b>Audio · MP3</b>.</li>
+    <li>Pick where to save (default: your library's <b>Downloads</b> folder) and optionally tick <b>Add to timeline when done</b>.</li>
+    <li>Watch the progress bar; <b>Cancel</b> stops it. When finished, <b>Add to timeline</b> places it at the playhead — it also appears in the Library.</li>
+  </ol>
+  <p>Videos are saved as MP4 with H.264 preferred, so they edit smoothly in Premiere.</p>
+  <div class="warn"><b>One-time setup:</b> the Get tab uses the free tool yt-dlp. If it's missing, the tab shows the install command: <code>brew install yt-dlp</code>.<br><b>Only download videos you own or have permission to use.</b> Downloading other people's content may break the platform's terms or copyright.</div>
+</section>
+
+<section>
+  <h2><span class="n">8</span>Organize tab</h2>
+  <table>
+    <tr><th>Button</th><th>What it does</th></tr>
+    <tr><td>Create bins</td><td>Adds Footage, Audio, Music, SFX, Graphics, Sequences and Exports bins (skips ones that exist).</td></tr>
+    <tr><td>Auto-sort</td><td>Moves loose items in the project root into those bins by file type.</td></tr>
+    <tr><td>Clean empty</td><td>Deletes every empty bin in the project.</td></tr>
+    <tr><td>Label colours</td><td>Sets the label colour of the source clips behind your selected timeline clips.</td></tr>
+    <tr><td>Lock / Unlock all</td><td>Locks or unlocks every track.</td></tr>
+    <tr><td>Mute / Unmute audio</td><td>Mutes or unmutes every audio track.</td></tr>
+    <tr><td>Target / Untarget all</td><td>Targets or untargets every track.</td></tr>
+  </table>
+
+  <h2 style="margin-top:8mm"><span class="n">9</span>Quick search</h2>
+  <p>Press <kbd>⌘K</kbd> (or <kbd>⌃⌥⌘Space</kbd>, or the <b>Quick search</b> button) anywhere in the panel. One box searches <b>everything</b>: every button, asset, effect, transition and preset. Use <kbd>↑</kbd><kbd>↓</kbd> and <kbd>↵</kbd> to run or add. Paste a link instead and press <kbd>↵</kbd> to jump straight to the download choices.</p>
+  <div class="tip">Want one key to open the panel from anywhere in Premiere? Premiere → <b>Keyboard Shortcuts…</b> → search <b>Edit Deck</b> → assign a key (for example <kbd>⌃⌥⌘Space</kbd>).</div>
+
+  <h2 style="margin-top:8mm"><span class="n">10</span>Keyboard shortcuts</h2>
+  <table>
+    <tr><th>Keys</th><th>Where</th><th>Action</th></tr>
+    <tr><td><kbd>⌘K</kbd> / <kbd>⌃⌥⌘Space</kbd></td><td>Anywhere in the panel</td><td>Open / close Quick search</td></tr>
+    <tr><td><kbd>/</kbd></td><td>Anywhere in the panel</td><td>Jump to Library search</td></tr>
+    <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Library, Quick search</td><td>Move through results</td></tr>
+    <tr><td><kbd>Space</kbd></td><td>Library list</td><td>Preview selected asset</td></tr>
+    <tr><td><kbd>↵</kbd></td><td>Library, Quick search</td><td>Add / apply / run</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Library, Quick search</td><td>Stop preview / close</td></tr>
+    <tr><td><kbd>⌘⇧S</kbd></td><td>Anywhere in the panel</td><td>Save selected clip's look as a preset</td></tr>
+    <tr><td><kbd>⌘Z</kbd></td><td>Premiere</td><td>Undo any Edit Deck action</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="n">11</span>Library folder &amp; auto-install</h2>
+  <p>Edit Deck keeps everything in <b>one folder</b> that you pick at install (or on first launch). Inside it, these folders are created for you:</p>
+  <table>
+    <tr><th>Folder</th><th>Put here</th><th>What Edit Deck does</th></tr>
+    <tr><td><b>Drop Here</b></td><td>Anything — loose files, folders, .zip packs</td><td>Sorts each file into the right folder below (pack names are kept)</td></tr>
+    <tr><td>Transitions</td><td>Transition .mogrt, presets, transition clips</td><td>Lists them in Library; .mogrt also go to Essential Graphics</td></tr>
+    <tr><td>Effects</td><td>.edpreset / .prfpset presets</td><td>Lists .edpreset in Library (one-click apply)</td></tr>
+    <tr><td>Presets</td><td>—</td><td>Presets you save with <kbd>⌘⇧S</kbd></td></tr>
+    <tr><td>LUTs</td><td>.cube / .3dl</td><td><b>Installs into Lumetri › Creative › Look</b></td></tr>
+    <tr><td>Fonts</td><td>.ttf / .otf</td><td><b>Installs into macOS</b> (restart Premiere to see them)</td></tr>
+    <tr><td>Titles · Motion Graphics</td><td>.mogrt templates</td><td>Library + <b>Essential Graphics panel</b></td></tr>
+    <tr><td>Overlays · Backgrounds</td><td>Light leaks, grain, flares, textures, BGs</td><td>Library; Auto track drops overlays above footage</td></tr>
+    <tr><td>SFX · Music</td><td>Sound effects and tracks</td><td>Library with preview</td></tr>
+    <tr><td>Footage · Images</td><td>B-roll, stock, PNGs, logos</td><td>Library with preview</td></tr>
+    <tr><td>Projects · Downloads</td><td>.prproj templates · Get-tab files</td><td>Library</td></tr>
+  </table>
+  <div class="tip"><b>Just paste.</b> Edit Deck watches the folder: anything new is unzipped, sorted and installed within a few seconds while the panel is open. You can also drag files straight onto the Edit Deck panel. <b>⚙ → Library folder</b> has Open, Install now and Change… buttons.</div>
+  <div class="warn">Premiere .prfpset presets can't be imported by a panel — use the Effects panel ≡ menu → <b>Import Presets</b>.</div>
+
+  <h2 style="margin-top:8mm"><span class="n">12</span>Deck FX &amp; text animations</h2>
+  <p><b>Deck FX</b> is a free pack of 91 looks built only from Premiere's own effects, so they work everywhere with nothing to buy. Find them in the Library under the <b>Deck FX</b> category; select clips and press <kbd>↵</kbd> or drag onto a clip.</p>
+  <table>
+    <tr><th>Folder</th><th>Examples</th></tr>
+    <tr><td>Motion</td><td>Crash zoom, shake, spin zoom, drift</td></tr>
+    <tr><td>Cinematic · Color &amp; Film</td><td>Film looks, VHS, bleach bypass, vignettes</td></tr>
+    <tr><td>Glitch · Light &amp; Energy</td><td>RGB split, digital glitch, glows, electric edges</td></tr>
+    <tr><td>Transitions (end / start of clip)</td><td>Whip pans, zoom, blur and spin in/out — put the "end" on clip A and the "start" on clip B</td></tr>
+    <tr><td>Text &amp; Motion</td><td>Fade / Pop / Slide / Drop Bounce / Blur / Zoom Blur / Spin / Stretch / Flicker In, Fade / Pop / Blur / Slide Out, Float (loop), Neon Text Glow, Glitch Text</td></tr>
+  </table>
+  <div class="tip">Text animations work on any video-track clip — titles, graphics, PNG logos or footage. Keyframes are placed at the clip's start or end, so trim first, then apply.</div>
+
+  <h2 style="margin-top:8mm"><span class="n">13</span>LUTs</h2>
+  <p>Select a LUT in the Library to see a <b>before / after</b> of the frame under your playhead (needs ffmpeg: <code>brew install ffmpeg</code>). Press <kbd>↵</kbd> to install it into <b>Lumetri › Creative › Look</b>, or <b>Install all</b>. LUTs in the LUTs folder install by themselves.</p>
+</section>
+
+<section>
+  <h2><span class="n">14</span>Guides &amp; safe areas</h2>
+  <p>Library → type <b>Guides</b>. 28 overlays render at your sequence size and drop onto an empty top track: rule of thirds, grid, golden ratio, golden spirals (4 directions), golden triangles, diagonals, armature, centre cross + circle, title/action safe, 80% safe, TikTok / Reels / Shorts UI zones, aspect-ratio frames (2.39, 1.85, 16:9, 4:5, 1:1, 9:16), dynamic symmetry, radial, horizon, eyeline, ruler and more.</p>
+  <div class="tip">Customise colour, thickness, opacity, divisions, orientation and mask dim in the preview, then add. Turn the guide track's eye off before export (or delete the clip).</div>
+
+  <h2 style="margin-top:8mm"><span class="n">15</span>Reusable projects</h2>
+  <p>Library → <b>Save project</b> saves the active sequence (and what it uses) as a <code>.prproj</code> in your Projects folder. Pick one later in the Library and press <kbd>↵</kbd> to import it into its own bin — great for intro templates, end screens and edit structures.</p>
+
+  <h2 style="margin-top:8mm"><span class="n">16</span>Custom shortcuts &amp; settings</h2>
+  <p>Open <b>⚙</b> in the header. Click any shortcut and press new keys — every button in the panel can have one. <b>Reset defaults</b> restores <kbd>⌘K</kbd> Quick search, <kbd>/</kbd> Library search, <kbd>⌘⇧S</kbd> save preset and <kbd>⌥1</kbd>–<kbd>⌥5</kbd> for tabs. Shortcuts work while Edit Deck has focus; to open the panel itself from anywhere, set a key in Premiere → <b>Keyboard Shortcuts…</b> → search "Edit Deck".</p>
+</section>
+
+<section>
+  <h2><span class="n">17</span>Tips &amp; troubleshooting</h2>
+  <h3>Tips</h3>
+  <ul>
+    <li>Number your library folders (01 Sound Effects, 02 Overlays…) to control their order — the numbers are hidden in the panel.</li>
+    <li>Use sub-folders (e.g. <i>Sound Effects/Whooshes</i>) — they appear in the folder menu once a category is selected.</li>
+    <li>Favourite your go-to SFX with ★ and switch the type menu to <b>★ Favourites</b> for a personal kit.</li>
+    <li>For overlays, leave the track on <b>Auto</b>: they always land above your footage.</li>
+    <li>Folders named <i>Fonts</i> aren't listed in the Library — fonts there are installed into macOS instead.</li>
+  </ul>
+  <h3>Troubleshooting</h3>
+  <table>
+    <tr><th>Problem</th><th>Fix</th></tr>
+    <tr><td>Not in Window → Extensions</td><td>Run the installer again (it turns on unsigned panels), then restart Premiere.</td></tr>
+    <tr><td>A pasted asset didn't appear</td><td>⚙ → Library folder → <b>Install now</b>. Files Edit Deck doesn't recognise stay in Drop Here.</td></tr>
+    <tr><td>New font / LUT missing</td><td>Restart Premiere once — it only reads fonts and LUTs at launch.</td></tr>
+    <tr><td>“Open a sequence first.”</td><td>Click into a sequence in the Timeline.</td></tr>
+    <tr><td>“Select one or more clips…”</td><td>Select clips in the Timeline first.</td></tr>
+    <tr><td>“No free track at the playhead.”</td><td>Add a track in Premiere, or pick a track instead of Auto.</td></tr>
+    <tr><td>Library empty</td><td>⚙ → check the folder → Rescan.</td></tr>
+    <tr><td>Video won't preview</td><td>Some codecs (ProRes, HEVC .mov) can't play inside the panel; they still add to the timeline.</td></tr>
+    <tr><td>Download fails</td><td>Private or age-restricted posts can't be fetched. Keep yt-dlp current: <code>brew upgrade yt-dlp</code>.</td></tr>
+    <tr><td>Preset skipped an effect</td><td>That effect isn't installed in this Premiere (the status bar says how many were skipped).</td></tr>
+  </table>
+</section>
+
+</body>
+</html>

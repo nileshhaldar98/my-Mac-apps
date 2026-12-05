@@ -1,0 +1,29 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Black & White"
+  },
+  {
+   "name": "Wave Warp",
+   "set": {
+    "Wave Height": 6,
+    "Wave Width": 120,
+    "Wave Speed": 1
+   }
+  },
+  {
+   "name": "Contrast",
+   "set": {
+    "Contrast": 0.5
+   }
+  },
+  {
+   "name": "Edge Glow",
+   "set": {
+    "Intensity": 60
+   }
+  }
+ ]
+}

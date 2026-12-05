@@ -1,0 +1,37 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Lens Distortion",
+   "set": {
+    "Curvature": -15
+   }
+  },
+  {
+   "name": "RGB Split",
+   "set": {
+    "Horizontal Split": 2
+   }
+  },
+  {
+   "name": "Noise",
+   "set": {
+    "Intensity": 30
+   }
+  },
+  {
+   "name": "Wonder Glow",
+   "set": {
+    "Intensity": 30,
+    "Highlights Only": 40
+   }
+  },
+  {
+   "name": "Vignette",
+   "set": {
+    "Vignette": 70
+   }
+  }
+ ]
+}

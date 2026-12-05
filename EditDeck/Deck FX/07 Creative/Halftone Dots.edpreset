@@ -1,0 +1,14 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Mosaic",
+   "set": {
+    "Shape": 1,
+    "Num. Tiles": 90,
+    "Tile Roundness": 100
+   }
+  }
+ ]
+}

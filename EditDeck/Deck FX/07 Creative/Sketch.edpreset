@@ -1,0 +1,18 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Find Edges"
+  },
+  {
+   "name": "Black & White"
+  },
+  {
+   "name": "Brightness & Contrast",
+   "set": {
+    "Contrast": 40
+   }
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Light Leaks",
+   "set": {
+    "Strike Amount": 100,
+    "Spot Amount": 60,
+    "Speed": 18,
+    "Saturation": 100,
+    "Master": 100
+   }
+  }
+ ]
+}

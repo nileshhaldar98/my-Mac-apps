@@ -1,0 +1,20 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Turbulent Displace",
+   "set": {
+    "Amount": 30,
+    "Size": 20,
+    "Complexity": 2
+   }
+  },
+  {
+   "name": "RGB Split",
+   "set": {
+    "Horizontal Split": 3
+   }
+  }
+ ]
+}

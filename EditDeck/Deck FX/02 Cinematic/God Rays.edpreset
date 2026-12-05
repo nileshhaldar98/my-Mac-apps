@@ -1,0 +1,14 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Volumetric Rays",
+   "set": {
+    "Intensity": 70,
+    "Ray Length": 85,
+    "Volumetric Fog": 35
+   }
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "RGB Split",
+   "set": {
+    "Horizontal Split": 6,
+    "Channel Shift": 20
+   }
+  },
+  {
+   "name": "Wiggle",
+   "set": {
+    "Horizontal Range": 1,
+    "Vertical Range": 0,
+    "Wiggle Speed": 90
+   }
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Edge Glow",
+   "set": {
+    "Intensity": 100,
+    "Size": 20
+   }
+  },
+  {
+   "name": "Wonder Glow",
+   "set": {
+    "Intensity": 60,
+    "Highlights Only": 10,
+    "Size": 40
+   }
+  }
+ ]
+}

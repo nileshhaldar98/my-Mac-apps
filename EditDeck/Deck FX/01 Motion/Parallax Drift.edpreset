@@ -1,0 +1,17 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Wiggle",
+   "set": {
+    "Horizontal Range": 3,
+    "Vertical Range": 2,
+    "Wiggle Speed": 8,
+    "Min Scale": 105,
+    "Max Scale": 108,
+    "Scale Speed": 6
+   }
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Light Leaks",
+   "set": {
+    "Color Spectrum": 1,
+    "Saturation": 100,
+    "Strike Amount": 60,
+    "Spot Amount": 40
+   }
+  },
+  {
+   "name": "Glint",
+   "set": {
+    "Intensity": 60
+   }
+  }
+ ]
+}

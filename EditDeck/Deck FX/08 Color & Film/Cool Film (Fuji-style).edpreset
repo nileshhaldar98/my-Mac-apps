@@ -1,0 +1,20 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Color And Contrast",
+   "set": {
+    "Temperature": -10,
+    "Tint": -8,
+    "Saturation": 0.95
+   }
+  },
+  {
+   "name": "Noise",
+   "set": {
+    "Intensity": 25
+   }
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Mosaic",
+   "set": {
+    "Num. Tiles": 60,
+    "Opacity": 35
+   }
+  },
+  {
+   "name": "Turbulent Displace",
+   "set": {
+    "Amount": 40,
+    "Size": 15
+   }
+  },
+  {
+   "name": "RGB Split",
+   "set": {
+    "Horizontal Split": 8
+   }
+  }
+ ]
+}

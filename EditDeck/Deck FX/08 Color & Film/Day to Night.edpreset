@@ -1,0 +1,20 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Color And Contrast",
+   "set": {
+    "Exposure": -1.2,
+    "Temperature": -40,
+    "Saturation": 0.6
+   }
+  },
+  {
+   "name": "Vignette",
+   "set": {
+    "Vignette": 60
+   }
+  }
+ ]
+}

@@ -1,0 +1,51 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Transform",
+   "set": {
+    "Uniform Scale": true,
+    "Use Composition Shutter": false,
+    "Shutter Angle": 360
+   },
+   "keys": [
+    {
+     "p": "Scale Height",
+     "at": "start",
+     "k": [
+      [
+       0,
+       250
+      ],
+      [
+       0.3,
+       100
+      ]
+     ],
+     "ease": 1
+    }
+   ]
+  },
+  {
+   "name": "Zoom Blur",
+   "keys": [
+    {
+     "p": "Zoom",
+     "at": "start",
+     "k": [
+      [
+       0,
+       60
+      ],
+      [
+       0.3,
+       0
+      ]
+     ],
+     "ease": 1
+    }
+   ]
+  }
+ ]
+}

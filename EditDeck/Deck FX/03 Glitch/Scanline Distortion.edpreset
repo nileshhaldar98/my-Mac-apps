@@ -1,0 +1,22 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Wave Warp",
+   "set": {
+    "Wave Type": 1,
+    "Wave Height": 2,
+    "Wave Width": 6,
+    "Direction": 0,
+    "Wave Speed": 2
+   }
+  },
+  {
+   "name": "Noise",
+   "set": {
+    "Intensity": 20
+   }
+  }
+ ]
+}

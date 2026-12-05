@@ -1,0 +1,22 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Lens Flare",
+   "set": {
+    "Flare Brightness": 120,
+    "Lens Type": 2
+   }
+  },
+  {
+   "name": "Wonder Glow",
+   "set": {
+    "Intensity": 35,
+    "Highlights Only": 80,
+    "Width": 100,
+    "Height": 3
+   }
+  }
+ ]
+}

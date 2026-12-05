@@ -1,0 +1,46 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Opacity",
+   "keys": [
+    {
+     "p": "Opacity",
+     "at": "start",
+     "k": [
+      [
+       0,
+       0
+      ],
+      [
+       0.3,
+       100
+      ]
+     ],
+     "ease": 1
+    }
+   ]
+  },
+  {
+   "name": "Fast Blur",
+   "keys": [
+    {
+     "p": "Blurriness",
+     "at": "start",
+     "k": [
+      [
+       0,
+       60
+      ],
+      [
+       0.45,
+       0
+      ]
+     ],
+     "ease": 1
+    }
+   ]
+  }
+ ]
+}

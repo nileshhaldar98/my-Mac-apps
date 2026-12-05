@@ -1,0 +1,13 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Strobe Light",
+   "set": {
+    "Strobe Duration (secs)": 0.05,
+    "Strobe Period (secs)": 0.25
+   }
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Wave Warp",
+   "set": {
+    "Wave Height": 8,
+    "Wave Width": 60,
+    "Wave Speed": 2
+   }
+  },
+  {
+   "name": "Echo Glow",
+   "set": {
+    "Intensity": 90,
+    "Steps": 12
+   }
+  }
+ ]
+}

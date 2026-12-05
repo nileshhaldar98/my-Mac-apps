@@ -1,0 +1,18 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Posterize",
+   "set": {
+    "Amount": 80
+   }
+  },
+  {
+   "name": "Find Edges",
+   "set": {
+    "Blend With Original": 0.7
+   }
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Glint",
+   "set": {
+    "Intensity": 90,
+    "Shimmer": 100,
+    "Shimmer Area": 60
+   }
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Opacity",
+   "keys": [
+    {
+     "p": "Opacity",
+     "at": "start",
+     "k": [
+      [
+       0,
+       0
+      ],
+      [
+       0.4,
+       100
+      ]
+     ],
+     "ease": 1
+    }
+   ]
+  }
+ ]
+}

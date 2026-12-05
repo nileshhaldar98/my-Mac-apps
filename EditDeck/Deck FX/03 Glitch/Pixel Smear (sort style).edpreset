@@ -1,0 +1,19 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Directional Blur",
+   "set": {
+    "Angle": 90,
+    "Amount": 60
+   }
+  },
+  {
+   "name": "Posterize",
+   "set": {
+    "Amount": 40
+   }
+  }
+ ]
+}

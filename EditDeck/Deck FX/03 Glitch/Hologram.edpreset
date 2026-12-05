@@ -1,0 +1,34 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Edge Glow",
+   "set": {
+    "Intensity": 90,
+    "Size": 20
+   }
+  },
+  {
+   "name": "Wave Warp",
+   "set": {
+    "Wave Height": 2,
+    "Wave Width": 30,
+    "Direction": 0,
+    "Wave Speed": 2
+   }
+  },
+  {
+   "name": "Noise",
+   "set": {
+    "Intensity": 30
+   }
+  },
+  {
+   "name": "Opacity",
+   "set": {
+    "Opacity": 75
+   }
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "kind": "v",
+ "pack": "Deck FX",
+ "comps": [
+  {
+   "name": "Transform",
+   "set": {
+    "Uniform Scale": true,
+    "Scale Height": 110
+   },
+   "keys": [
+    {
+     "p": "Position",
+     "at": "start",
+     "k": [
+      [
+       0,
+       [
+        0.48,
+        0.5
+       ]
+      ]
+     ],
+     "ease": 1
+    },
+    {
+     "p": "Position",
+     "at": "end",
+     "k": [
+      [
+       0,
+       [
+        0.52,
+        0.5
+       ]
+      ]
+     ],
+     "ease": 1
+    }
+   ]
+  }
+ ]
+}
