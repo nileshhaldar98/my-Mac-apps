@@ -2,6 +2,10 @@
 
 Newest first. The section for a version becomes its GitHub Release notes, so keep the `## X.Y.Z` heading format.
 
+## 1.6.0
+- **Bin folder:** your Deck library now has a **Bin** folder, and it's the default home for projects. Each folder inside Bin becomes a Premiere project, and its subfolders become bins.
+- The Library tab and the auto-sorter skip Bin, so project footage doesn't mix with your assets.
+
 ## 1.5.0
 - **Projects:** one folder = one Premiere project. Create a project by name. Subfolders become bins, footage is imported, and 01 Rough Cut · 02 Edit · 03 Export are created to match the footage.
 - Previews, auto-saves, captures, captions and proxies go into the project's `_Cache` folder, so deleting the folder removes everything.

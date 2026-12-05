@@ -36,7 +36,8 @@
     ["Footage", "B-roll and stock footage."],
     ["Images", "Images, icons, logos, PNG elements."],
     ["Projects", "Reusable Premiere projects (.prproj) — save from Library › Save project."],
-    ["Downloads", "Files from the Get tab."]
+    ["Downloads", "Files from the Get tab."],
+    ["Bin", "Your edit projects. Each folder here becomes a Premiere project; its subfolders become bins. Organize › Projects › Create / Set up / Sync bins. Delete a folder to delete the whole project."]
   ];
 
   function readConf() { try { return JSON.parse(fs.readFileSync(CONF, "utf8")); } catch (e) { return {}; } }
@@ -141,7 +142,7 @@
   function unzipAll(root, cb) {
     if (!zipSeen) { cb(0); return; }
     zipSeen = false;
-    var zips = listFiles(root, []).filter(function (f) { return /\.zip$/i.test(f) && f.indexOf(pathMod.join(root, "Downloads")) !== 0 && !handled["zip:" + f]; });
+    var zips = listFiles(root, []).filter(function (f) { return /\.zip$/i.test(f) && f.indexOf(pathMod.join(root, "Downloads")) !== 0 && f.indexOf(pathMod.join(root, "Bin") + pathMod.sep) !== 0 && !handled["zip:" + f]; });
     zips.forEach(function (z) { handled["zip:" + z] = 1; });
     var done = 0, n = 0;
     if (!zips.length) { cb(0); return; }

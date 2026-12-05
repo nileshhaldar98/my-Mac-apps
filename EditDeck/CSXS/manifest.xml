@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="10.0" ExtensionBundleId="com.editdeck.panel" ExtensionBundleVersion="1.5.0" ExtensionBundleName="Edit Deck">
+<ExtensionManifest Version="10.0" ExtensionBundleId="com.editdeck.panel" ExtensionBundleVersion="1.6.0" ExtensionBundleName="Edit Deck">
   <ExtensionList>
-    <Extension Id="com.editdeck.panel.main" Version="1.5.0"/>
+    <Extension Id="com.editdeck.panel.main" Version="1.6.0"/>
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>

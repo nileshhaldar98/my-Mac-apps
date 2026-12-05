@@ -50,6 +50,7 @@ make "Footage" "B-roll and stock footage."
 make "Images" "Images, icons, logos, PNG elements."
 make "Projects" "Reusable Premiere projects (.prproj)."
 make "Downloads" "Files from the Get tab."
+make "Bin" "Your edit projects. Each folder here becomes a Premiere project; its subfolders become bins (Edit Deck › Organize › Projects)."
 
 ESC=$(printf '%s' "$CHOICE" | sed 's/\\/\\\\/g; s/"/\\"/g')
 as_user mkdir -p "$CONF_DIR"

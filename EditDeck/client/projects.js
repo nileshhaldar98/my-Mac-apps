@@ -16,6 +16,8 @@
   };
   var cfg = {};
   try { cfg = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+  /* projects live in <Deck library>/Bin when there is a library, else ~/Movies/Edit Deck Projects */
+  try { if (ED.libraryRoot && ED.libraryRoot()) { DEF.mac = pathMod.join(ED.libraryRoot(), "Bin"); } } catch (e) {}
   Object.keys(DEF).forEach(function (k) { if (cfg[k] === undefined) { cfg[k] = DEF[k]; } });
   function save() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
 

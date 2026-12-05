@@ -25,7 +25,7 @@
   /* Category order in the strip (anything else follows alphabetically). */
   var ORDER = ["SFX", "Music", "Overlays", "Transitions", "Titles", "Motion Graphics", "Backgrounds", "Footage", "Images", "LUTs",
     "Effects", "Presets", "Deck FX", "Projects", "Downloads", "Guides", "Premiere Effects", "Premiere Transitions", "Quick Actions"];
-  var SKIP_DIRS = /^((\d+[\s._-]*)?fonts?|drop here)$/i;
+  var SKIP_DIRS = /^((\d+[\s._-]*)?fonts?|drop here|bin)$/i;   /* Bin = edit projects, not assets */
   var ROW = 34;
   var CONF_DIR = pathMod.join(os.homedir(), "Library/Application Support/Edit Deck");
   var CACHE = pathMod.join(CONF_DIR, "index.json");

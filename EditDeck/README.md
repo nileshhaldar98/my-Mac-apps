@@ -97,7 +97,7 @@ Keyboard shortcuts (click, press keys), library folder (Open / Install now / Cha
 Every job is a single folder. Delete the folder and the project, footage, previews, auto-saves, captions and proxies are all gone. Nothing is left behind.
 
 ```
-Edit Deck Projects/
+Deck/Bin/
 └── Nilesh Gym Edit/
     ├── Nilesh Gym Edit.prproj
     ├── 01 Footage/        → bin "01 Footage" (subfolders become sub-bins)
@@ -123,7 +123,7 @@ If the folder has no footage yet, the sequences are made the first time you clic
 - Done with a job? Delete its folder.
 
 **Settings (⚙ on the Projects card)**
-- Projects folder on this Mac (default `~/Movies/Edit Deck Projects`)
+- Projects folder on this Mac (default `<Deck library>/Bin`, falling back to `~/Movies/Edit Deck Projects`)
 - **Use an external drive too** (on/off)
 - Folder names, sequence names, sequence size and frame rate ("Match the footage" by default)
 
