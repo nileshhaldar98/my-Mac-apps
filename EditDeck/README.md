@@ -100,12 +100,18 @@ Every job is a single folder. Delete the folder and the project, footage, previe
 Deck/Bin/
 └── Nilesh Gym Edit/
     ├── Nilesh Gym Edit.prproj
-    ├── 01 Footage/        → bin "01 Footage" (subfolders become sub-bins)
-    ├── 02 Audio/          → bin
-    ├── 03 Graphics/       → bin
-    ├── 04 Exports/        (not imported)
+    ├── 01 Footage/        main camera clips (subfolders like A-Cam become sub-bins)
+    ├── 02 B-Roll/         cutaways, extra shots
+    ├── 03 Music/          songs, beds
+    ├── 04 SFX/            whooshes, hits, risers
+    ├── 05 Voice Over/     VO, interview audio
+    ├── 06 Assets/         logos, graphics, overlays, titles
+    ├── 07 Sequences/      bin for 01 Rough Cut · 02 Edit · 03 Export (folder stays empty)
+    ├── 08 Exports/        final renders (not imported)
     └── _Cache/            previews, auto-save, captures, captions, proxies (not imported)
 ```
+
+Files dropped loose into the project folder still get sorted by type: video goes to **01 Footage**, audio to **03 Music**, images to **06 Assets**. **Set up** and **Sync bins** add any missing layout folders to an existing project.
 
 **New project:** Organize › Projects → type a name → **Create project**. Edit Deck:
 1. makes the folder and subfolders,

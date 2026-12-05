@@ -2,6 +2,13 @@
 
 Newest first. The section for a version becomes its GitHub Release notes, so keep the `## X.Y.Z` heading format.
 
+## 1.6.1
+- **New project layout:** 01 Footage · 02 B-Roll · 03 Music · 04 SFX · 05 Voice Over · 06 Assets · 07 Sequences · 08 Exports · _Cache. Each folder becomes a bin. Rough Cut / Edit / Export go into the 07 Sequences bin.
+- **Set up** and **Sync bins** add any missing layout folders to existing projects.
+- Loose files at the top of a project folder are sorted into bins by type: video → 01 Footage, audio → 03 Music, images → 06 Assets. Files on disk don't move.
+- Older projects: Sync moves their sequences into 07 Sequences.
+- Removes the empty "Adobe Premiere Pro Audio/Video Previews" folder Premiere creates next to a new project, because previews go to _Cache.
+
 ## 1.6.0
 - **Bin folder:** your Deck library now has a **Bin** folder, and it's the default home for projects. Each folder inside Bin becomes a Premiere project, and its subfolders become bins.
 - The Library tab and the auto-sorter skip Bin, so project footage doesn't mix with your assets.

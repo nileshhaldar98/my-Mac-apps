@@ -11,18 +11,31 @@
   var DEF = {
     mac: pathMod.join(os.homedir(), "Movies", "Edit Deck Projects"),
     extOn: false, ext: "", where: "mac",
-    folders: "01 Footage, 02 Audio, 03 Graphics, 04 Exports",
+    folders: "01 Footage, 02 B-Roll, 03 Music, 04 SFX, 05 Voice Over, 06 Assets, 07 Sequences, 08 Exports",
     seqs: "Rough Cut, Edit, Export", size: "match", fps: "match"
   };
   var cfg = {};
   try { cfg = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
   /* projects live in <Deck library>/Bin when there is a library, else ~/Movies/Edit Deck Projects */
   try { if (ED.libraryRoot && ED.libraryRoot()) { DEF.mac = pathMod.join(ED.libraryRoot(), "Bin"); } } catch (e) {}
+  if (cfg.folders === "01 Footage, 02 Audio, 03 Graphics, 04 Exports") { delete cfg.folders; }   /* old default → new layout */
   Object.keys(DEF).forEach(function (k) { if (cfg[k] === undefined) { cfg[k] = DEF[k]; } });
   function save() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
 
   var MEDIA = /\.(mp4|mov|m4v|mxf|avi|mts|m2ts|mkv|webm|mpg|mpeg|3gp|r3d|braw|wav|mp3|aif|aiff|m4a|aac|flac|ogg|png|jpe?g|tiff?|psd|ai|gif|heic|webp|exr|dpx)$/i;
   function list(s) { return String(s || "").split(",").map(function (x) { return x.trim().replace(/[\/:*?"<>|]/g, ""); }).filter(Boolean); }
+  function footBin() { return list(cfg.folders).filter(function (f) { return /footage/i.test(f); })[0] || ""; }
+  function binLike(re) { return list(cfg.folders).filter(function (f) { return re.test(f); })[0] || ""; }
+  var AUDIO = /\.(wav|mp3|aif|aiff|m4a|aac|flac|ogg)$/i, IMAGE = /\.(png|jpe?g|tiff?|psd|ai|gif|heic|webp|exr|dpx)$/i;
+  /* loose files at the top of a project folder: video → Footage, audio → Music, images → Assets */
+  function looseBin(dir, name) {
+    var b = AUDIO.test(name) ? binLike(/music/i) : IMAGE.test(name) ? binLike(/assets|graphics/i) : "";
+    b = b || footBin();
+    return b && isDir(pathMod.join(dir, b)) ? b : "";
+  }
+  function seqBin() { return list(cfg.folders).filter(function (f) { return /sequence/i.test(f); })[0] || "Sequences"; }
+  /* standard folders (except Exports and the Sequences one) in every project; mkdir is a no-op when they exist */
+  function makeStd(dir) { list(cfg.folders).forEach(function (f) { try { fs.mkdirSync(pathMod.join(dir, f), { recursive: true }); } catch (e) {} }); }
   function isDir(p) { try { return fs.statSync(p).isDirectory(); } catch (e) { return false; } }
   function volumeOf(p) { var m = /^\/Volumes\/[^\/]+/.exec(p || ""); return m ? m[0] : ""; }
   function driveName(p) { return (volumeOf(p) || "").replace("/Volumes/", "") || "drive"; }
@@ -42,7 +55,7 @@
 
   /* walk a project folder → bins + media files. Skips _Cache, hidden, Exports, Proxies and Premiere's own folders. */
   function scanMedia(dir) {
-    var files = [], folders = [];
+    var files = [], folders = [], fb = footBin() && isDir(pathMod.join(dir, footBin())) ? footBin() : "";
     (function walk(d, parts, depth) {
       var names = [];
       try { names = fs.readdirSync(d); } catch (e) { return; }
@@ -54,11 +67,14 @@
           folders.push(parts.concat([n]));
           walk(p, parts.concat([n]), depth + 1);
         } else if (MEDIA.test(n)) {
-          files.push({ bin: parts, path: p });
+          var lb = parts.length ? "" : looseBin(dir, n);
+          files.push({ bin: parts.length ? parts : (lb ? [lb] : []), path: p });
         }
       });
     })(dir, [], 0);
-    return { files: files, folders: folders };
+    var mb = binLike(/music/i), ab = binLike(/assets|graphics/i);
+    return { files: files, folders: folders, dir: dir, footBin: fb, musicBin: mb && isDir(pathMod.join(dir, mb)) ? mb : "",
+      assetsBin: ab && isDir(pathMod.join(dir, ab)) ? ab : "", seqBin: seqBin(), seqs: list(cfg.seqs), size: cfg.size, fps: cfg.fps };
   }
 
   /* ---------- current project + cache path for other tools ---------- */
@@ -116,18 +132,31 @@
       : "Folders: " + list(cfg.folders).join(" · ") + " · Sequences: " + list(cfg.seqs).join(" · ");
   }
 
+  /* Premiere makes "Adobe Premiere Pro Audio/Video Previews" next to a new project before Edit Deck points
+     previews at _Cache; remove them while they are still empty */
+  function dropEmptyPremiereFolders(dir) {
+    function empty(d) { try { return fs.readdirSync(d).every(function (n) { var p = pathMod.join(d, n); return n === ".DS_Store" || (isDir(p) && empty(p)); }); } catch (e) { return false; } }
+    try {
+      fs.readdirSync(dir).forEach(function (n) {
+        var p = pathMod.join(dir, n);
+        if (/^Adobe Premiere Pro (Audio|Video) Previews$/.test(n) && isDir(p) && empty(p)) { fs.rmSync(p, { recursive: true }); }
+      });
+    } catch (e) {}
+  }
+
   /* ---------- create / set up / open / sync ---------- */
-  function build(dir, name, makeFolders) {
+  function build(dir, name) {
     try {
       fs.mkdirSync(dir, { recursive: true });
-      if (makeFolders) { list(cfg.folders).forEach(function (f) { fs.mkdirSync(pathMod.join(dir, f), { recursive: true }); }); }
+      makeStd(dir);
       ["Previews", "Auto-Save", "Captured", "Captions", "Proxies"].forEach(function (f) { fs.mkdirSync(pathMod.join(dir, "_Cache", f), { recursive: true }); });
       fs.writeFileSync(pathMod.join(dir, "_Cache", "edit-deck.json"), JSON.stringify({ name: name, created: new Date().toISOString() }));
     } catch (e) { ED.setStatus("Couldn't create the folder: " + e.message, "err"); return; }
     var m = scanMedia(dir);
     ED.setStatus("Creating " + name + "…");
-    ED.run("deckCreate", JSON.stringify({ dir: dir, name: name, seqs: list(cfg.seqs), size: cfg.size, fps: cfg.fps, files: m.files, folders: m.folders }), null,
-      function () { refreshCurrent(scan); });
+    m.name = name;
+    ED.run("deckCreate", JSON.stringify(m), null,
+      function () { dropEmptyPremiereFolders(dir); refreshCurrent(scan); });
   }
   $("pjCreate").onclick = function () {
     var name = $("pjName").value.trim().replace(/[\/:*?"<>|]/g, "");
@@ -137,20 +166,20 @@
     var dir = pathMod.join(where === "ext" ? cfg.ext : cfg.mac, name);
     if (prprojIn(dir)) { ED.setStatus(name + " already exists — click Open in the list.", "err"); return; }
     $("pjName").value = "";
-    build(dir, name, true);
+    build(dir, name);
   };
   $("pjList").onclick = function (ev) {
     var b = ev.target.closest("button");
     if (!b) { return; }
     if (b.dataset.pjOpen) { var f = found[+b.dataset.pjOpen]; ED.run("deckOpen", f.proj, null, function () { refreshCurrent(scan); }); }
-    if (b.dataset.pjSetup) { var g = found[+b.dataset.pjSetup]; build(g.dir, g.name, false); }
+    if (b.dataset.pjSetup) { var g = found[+b.dataset.pjSetup]; build(g.dir, g.name); }
   };
   $("pjSync").onclick = function () {
     var c = ED.deckCache(null);
     if (!c) { ED.setStatus("Open an Edit Deck project first.", "err"); return; }
+    makeStd(pathMod.dirname(c));
     var m = scanMedia(pathMod.dirname(c));
     ED.setStatus("Syncing bins…");
-    m.dir = pathMod.dirname(c); m.seqs = list(cfg.seqs); m.size = cfg.size; m.fps = cfg.fps;
     ED.run("deckSync", JSON.stringify(m));
   };
   $("pjRefresh").onclick = function () { refreshCurrent(scan); };

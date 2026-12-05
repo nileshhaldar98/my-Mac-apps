@@ -1993,7 +1993,7 @@ function deckSequences(P, o) {
     if (!vid) { return "sequences will be made when you add footage and click Sync"; }
     var have = {};
     for (i = 0; i < P.sequences.numSequences; i++) { have[P.sequences[i].name] = 1; }
-    var bin = binPath(P.rootItem, ["Sequences"]), made = [], st = null;
+    var bin = binPath(P.rootItem, [o.seqBin || "Sequences"]), made = [], st = null;
     for (i = 0; i < o.seqs.length; i++) {
         var nm = pad2(i + 1) + " " + o.seqs[i];
         if (have[nm]) { continue; }
@@ -2015,6 +2015,41 @@ function deckSequences(P, o) {
         (Math.round(TICKS / Number(st.videoFrameRate.ticks) * 1000) / 1000) + " fps";
 }
 
+/* Tidy an existing project, nothing on disk moves:
+   - clips loose at the top whose file sits directly in the project folder → Footage / Music / Assets bin by type
+   - sequences loose at the top or in an old "Sequences" bin → the Sequences bin of the layout (old bin removed if empty) */
+var DECK_AUDIO = new RegExp("\\.(wav|mp3|aif|aiff|m4a|aac|flac|ogg)$", "i");
+var DECK_IMAGE = new RegExp("\\.(png|jpe?g|tiff?|psd|ai|gif|heic|webp|exr|dpx)$", "i");
+function deckTidy(P, o) {
+    var n = 0, i, root = P.rootItem, moves = [];
+    for (i = 0; i < root.children.numItems; i++) {
+        var c = root.children[i], m = "";
+        if (c.type !== ProjectItemType.CLIP) { continue; }
+        if (c.isSequence && c.isSequence()) { continue; }
+        try { m = c.getMediaPath(); } catch (e) {}
+        if (!m || !o.dir || m.substring(0, m.lastIndexOf("/")) !== o.dir) { continue; }
+        var b = "";
+        if (DECK_AUDIO.test(m)) { b = o.musicBin; } else if (DECK_IMAGE.test(m)) { b = o.assetsBin; }
+        if (!b) { b = o.footBin; }
+        if (b) { moves.push([c, b]); }
+    }
+    var seqTo = o.seqBin && o.seqBin !== "Sequences" ? o.seqBin : "";
+    if (seqTo) {
+        var old = childBin(root, "Sequences"), places = [root];
+        if (old) { places.push(old); }
+        for (var p = 0; p < places.length; p++) {
+            for (i = 0; i < places[p].children.numItems; i++) {
+                var it = places[p].children[i];
+                if (it.isSequence && it.isSequence()) { moves.push([it, seqTo]); }
+            }
+        }
+    }
+    for (i = 0; i < moves.length; i++) { try { moves[i][0].moveBin(binPath(root, [moves[i][1]])); n++; } catch (e2) {} }
+    var oldBin = childBin(root, "Sequences");
+    if (seqTo && oldBin && oldBin.children.numItems === 0) { try { oldBin.deleteBin(); } catch (e3) {} }
+    return n;
+}
+
 function deckProjectAt(path) {
     for (var i = 0; i < app.projects.numProjects; i++) { if (app.projects[i].path === path) { return app.projects[i]; } }
     return null;
@@ -2030,6 +2065,7 @@ ED.deckCreate = function (arg) {
     if (!P) { throw new Error("The new project didn't open."); }
     var sc = app.project.path === P.path ? deckScratch(o.dir) : 0;   /* scratch disks apply to the front project */
     var n = deckImport(P, o.files || [], o.folders || []);
+    var tidy = deckTidy(P, o);
     var seqMsg = deckSequences(P, o);
     P.save();
     return "Created " + o.name + " · " + n + " file(s) imported · " + (sc ? "cache in _Cache" : "cache: Premiere default") + (seqMsg ? " · " + seqMsg : "");
@@ -2041,10 +2077,11 @@ ED.deckSync = function (arg) {
     for (var i = 0; i < app.projects.numProjects; i++) { if (String(app.projects[i].path).indexOf(o.dir + "/") === 0) { P = app.projects[i]; } }
     if (!P) { throw new Error("That project isn't open."); }
     var n = deckImport(P, o.files || [], o.folders || []);
+    var tidy = deckTidy(P, o);
     var seqMsg = deckSequences(P, o);
-    if (n || seqMsg) { P.save(); }
-    if (!n && !seqMsg) { return "Already in sync — no new files"; }
-    return "Synced · " + n + " new file(s) imported" + (seqMsg ? " · " + seqMsg : "");
+    if (n || seqMsg || tidy) { P.save(); }
+    if (!n && !seqMsg && !tidy) { return "Already in sync — no new files"; }
+    return "Synced · " + n + " new file(s) imported" + (tidy ? " · " + tidy + " item(s) tidied into bins" : "") + (seqMsg ? " · " + seqMsg : "");
 };
 
 ED.deckOpen = function (path) {
