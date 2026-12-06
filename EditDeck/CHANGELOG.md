@@ -2,6 +2,11 @@
 
 Newest first. The section for a version becomes its GitHub Release notes, so keep the `## X.Y.Z` heading format.
 
+## 1.6.2
+- **Bin on an external drive:** ⚙ › Projects › pick the drive and click **Use Bin on this drive**. This creates a `Bin` folder at the top of the drive. New folders in it show **Set up**, the same as the Bin in your Deck library. **Choose another folder…** picks any other folder on the drive.
+- The project list updates by itself when a drive is plugged in or out.
+- Fixed: on exFAT drives, the empty "Adobe Premiere Pro Audio Previews" folder next to a project wasn't removed because of macOS's hidden `._` files. Sync now cleans it up too.
+
 ## 1.6.1
 - **New project layout:** 01 Footage · 02 B-Roll · 03 Music · 04 SFX · 05 Voice Over · 06 Assets · 07 Sequences · 08 Exports · _Cache. Each folder becomes a bin. Rough Cut / Edit / Export go into the 07 Sequences bin.
 - **Set up** and **Sync bins** add any missing layout folders to existing projects.

@@ -140,8 +140,15 @@ If the folder has no footage yet, the sequences are made the first time you clic
 
 ## External drive
 
-Turn on **⚙ › Use an external drive too** and choose a folder on the drive (e.g. `/Volumes/T7/Projects`).
-When creating a project, pick **On this Mac** or **On external drive**.
+Projects can live on an external drive too, in a **Bin** folder just like the one in your Deck library.
+
+1. ⚙ on the Projects card → tick **Use an external drive too**.
+2. Pick the drive from the **Drive** list → **Use Bin on this drive**. This creates `/Volumes/<drive>/Bin`, or uses it if it already exists.
+   Prefer another folder? Click **Choose another folder…**.
+3. When creating a project, pick **On this Mac** or **On external drive**.
+4. Any folder you drop into the drive's Bin shows **Set up** in the list, the same as in your Deck Bin.
+
+The list updates by itself when you plug the drive in or out.
 
 - Footage plays straight from the drive. Premiere never copies it.
 - **Plug the drive in before opening Premiere.**

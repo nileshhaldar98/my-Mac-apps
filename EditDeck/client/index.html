@@ -856,16 +856,18 @@
   <div class="sheet-box">
     <div class="sheet-head"><b>Project settings</b><button class="a icon ghost" data-close="pjSettings" title="Close">✕</button></div>
     <div class="folder-row">
-      <small>Bin folder: projects on this Mac (default: Bin inside your Deck library)</small>
+      <small>Bin folder on this Mac (default: Bin inside your Deck library)</small>
       <b id="pjMacPath">…</b>
       <div class="grid two"><button class="a" id="pjMacOpen"><span>Open</span></button><button class="a" id="pjMacChange"><span>Change…</span></button></div>
     </div>
     <label class="check"><input type="checkbox" id="pjExtOn"> Use an external drive too</label>
     <div id="pjExtBox" class="folder-row" hidden>
-      <small>Projects folder on the external drive <span id="pjExtState" class="pj-state"></span></small>
+      <small>Drive</small>
+      <div class="row"><select id="pjDrive" style="flex:1"></select><button class="a primary" id="pjDriveBin"><span>Use Bin on this drive</span></button></div>
+      <small>Bin folder on the external drive <span id="pjExtState" class="pj-state"></span></small>
       <b id="pjExtPath">…</b>
-      <div class="grid"><button class="a" id="pjExtChange"><span>Choose folder on drive…</span></button></div>
-      <p class="hint">Plug the drive in before opening Premiere and keep its name the same — Premiere finds clips by the drive's name. When it's unplugged, its projects show as "not connected" and nothing breaks.</p>
+      <div class="grid two"><button class="a" id="pjExtOpen"><span>Open</span></button><button class="a" id="pjExtChange"><span>Choose another folder…</span></button></div>
+      <p class="hint"><b>Use Bin on this drive</b> creates a <b>Bin</b> folder at the top of the drive (or uses the one there). Every folder you put in it shows <b>Set up</b>, just like the Bin in your Deck library. Plug the drive in before opening Premiere and keep its name the same. When it's unplugged its projects show as "not connected" and nothing breaks.</p>
     </div>
     <small>Folders made in every new project (each becomes a bin)</small>
     <div class="row"><input type="text" id="pjFolders" style="flex:1"></div>

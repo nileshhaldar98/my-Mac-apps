@@ -135,7 +135,7 @@
   /* Premiere makes "Adobe Premiere Pro Audio/Video Previews" next to a new project before Edit Deck points
      previews at _Cache; remove them while they are still empty */
   function dropEmptyPremiereFolders(dir) {
-    function empty(d) { try { return fs.readdirSync(d).every(function (n) { var p = pathMod.join(d, n); return n === ".DS_Store" || (isDir(p) && empty(p)); }); } catch (e) { return false; } }
+    function empty(d) { try { return fs.readdirSync(d).every(function (n) { var p = pathMod.join(d, n); return n === ".DS_Store" || n.slice(0, 2) === "._" || (isDir(p) && empty(p));   /* ._ = macOS metadata on exFAT drives */ }); } catch (e) { return false; } }
     try {
       fs.readdirSync(dir).forEach(function (n) {
         var p = pathMod.join(dir, n);
@@ -179,6 +179,7 @@
     if (!c) { ED.setStatus("Open an Edit Deck project first.", "err"); return; }
     makeStd(pathMod.dirname(c));
     var m = scanMedia(pathMod.dirname(c));
+    dropEmptyPremiereFolders(m.dir);
     ED.setStatus("Syncing bins…");
     ED.run("deckSync", JSON.stringify(m));
   };
@@ -186,6 +187,28 @@
   $("pjWhere").onclick = function (ev) { var b = ev.target.closest("button"); if (b) { cfg.where = b.dataset.w; save(); draw(); } };
 
   /* ---------- settings sheet ---------- */
+  /* writable external drives (skips the Mac's own disk and read-only disk images) */
+  function drives() {
+    var out = [];
+    try {
+      fs.readdirSync("/Volumes").forEach(function (n) {
+        var p = pathMod.join("/Volumes", n);
+        try {
+          if (n.charAt(0) === "." || fs.lstatSync(p).isSymbolicLink() || !isDir(p)) { return; }
+          fs.accessSync(p, fs.constants.W_OK);
+          out.push(p);
+        } catch (e) {}
+      });
+    } catch (e) {}
+    return out;
+  }
+  function drawDrives() {
+    var list = drives(), cur = volumeOf(cfg.ext);
+    $("pjDrive").innerHTML = list.length ? list.map(function (p) {
+      return '<option value="' + esc(p) + '"' + (p === cur ? " selected" : "") + ">" + esc(p.replace("/Volumes/", "")) + "</option>";
+    }).join("") : '<option value="">No external drive connected</option>';
+    $("pjDrive").disabled = $("pjDriveBin").disabled = !list.length;
+  }
   function choose(title, start) {
     var r = window.cep && window.cep.fs ? window.cep.fs.showOpenDialogEx(false, true, title, start) : null;
     return r && r.data && r.data.length ? r.data[0] : "";
@@ -194,7 +217,8 @@
     $("pjMacPath").textContent = cfg.mac;
     $("pjExtOn").checked = cfg.extOn;
     $("pjExtBox").hidden = !cfg.extOn;
-    $("pjExtPath").textContent = cfg.ext || "No folder chosen";
+    $("pjExtPath").textContent = cfg.ext || "Not set: pick a drive above and click Use Bin on this drive";
+    drawDrives();
     $("pjExtState").textContent = !cfg.ext ? "" : extReady() ? "● Connected" : "● Not connected";
     $("pjExtState").className = "pj-state " + (extReady() ? "ok" : "bad");
     $("pjFolders").value = cfg.folders; $("pjSeqs").value = cfg.seqs; $("pjSize").value = cfg.size; $("pjFps").value = cfg.fps;
@@ -203,6 +227,15 @@
   $("pjMacChange").onclick = function () { var p = choose("Choose where projects live on this Mac", cfg.mac); if (p) { cfg.mac = p; save(); drawSettings(); scan(); } };
   $("pjMacOpen").onclick = function () { try { fs.mkdirSync(cfg.mac, { recursive: true }); } catch (e) {} req("child_process").execFile("open", [cfg.mac]); };
   $("pjExtOn").onchange = function () { cfg.extOn = $("pjExtOn").checked; if (!cfg.extOn) { cfg.where = "mac"; } save(); drawSettings(); scan(); };
+  $("pjDriveBin").onclick = function () {
+    var v = $("pjDrive").value;
+    if (!v) { return; }
+    var bin = pathMod.join(v, "Bin");
+    try { fs.mkdirSync(bin, { recursive: true }); } catch (e) { ED.setStatus("Couldn't create Bin on " + driveName(v) + ": " + e.message, "err"); return; }
+    cfg.ext = bin; cfg.extOn = true; cfg.where = "ext"; save(); drawSettings(); scan();
+    ED.setStatus("Projects on " + driveName(v) + " live in " + bin, "ok");
+  };
+  $("pjExtOpen").onclick = function () { if (cfg.ext && isDir(cfg.ext)) { req("child_process").execFile("open", [cfg.ext]); } else { ED.setStatus("Drive not connected.", "err"); } };
   $("pjExtChange").onclick = function () {
     var p = choose("Choose a projects folder on the external drive", cfg.ext || "/Volumes");
     if (!p) { return; }
@@ -221,4 +254,15 @@
   try { fs.mkdirSync(cfg.mac, { recursive: true }); } catch (e) {}
   scan(); refreshCurrent();
   window.addEventListener("focus", function () { refreshCurrent(scan); });
+  /* drive plugged in or out → update the list (and the settings sheet if it's open) */
+  var volSeen = "";
+  setInterval(function () {
+    var v = "";
+    try { v = fs.readdirSync("/Volumes").join("|"); } catch (e) {}
+    if (v === volSeen) { return; }
+    var first = !volSeen; volSeen = v;
+    if (first) { return; }
+    scan();
+    if (!$("pjSettings").hidden) { drawSettings(); }
+  }, 3000);
 })();
