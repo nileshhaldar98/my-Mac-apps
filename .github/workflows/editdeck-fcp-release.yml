@@ -1,0 +1,54 @@
+# Edit Deck for Final Cut — builds the DMG on a Mac runner and publishes a GitHub Release for every new version
+# (bump with EditDeck-FCP/build.sh X.Y.Z, add a CHANGELOG entry, push to main).
+name: Edit Deck for Final Cut release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "EditDeck-FCP/**"
+      - ".github/workflows/editdeck-fcp-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: editdeck-fcp-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: EditDeck-FCP
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build DMG
+        run: |
+          chmod +x build.sh
+          ./build.sh
+          echo "VERSION=$(cat dist/VERSION)" >> "$GITHUB_ENV"
+
+      - name: Keep the build as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Edit-Deck-for-Final-Cut-${{ env.VERSION }}
+          path: EditDeck-FCP/dist/Edit Deck for Final Cut.dmg
+
+      - name: Publish release (only for a new version)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="editdeck-fcp-v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists — bump the version to publish a new one."
+            exit 0
+          fi
+          awk -v v="$VERSION" '$0 ~ "^## "v {on=1; next} /^## / {on=0} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          [ -s "$RUNNER_TEMP/notes.md" ] || echo "Edit Deck for Final Cut $VERSION" > "$RUNNER_TEMP/notes.md"
+          cp "dist/Edit Deck for Final Cut.dmg" "$RUNNER_TEMP/Edit-Deck-for-Final-Cut-$VERSION.dmg"
+          gh release create "$TAG" "$RUNNER_TEMP/Edit-Deck-for-Final-Cut-$VERSION.dmg" \
+            --title "Edit Deck for Final Cut $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA"
