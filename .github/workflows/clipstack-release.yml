@@ -1,0 +1,61 @@
+# CLIPSTACK: builds the Mac app, wraps it in a DMG and publishes a release for each new version.
+# Release: bump CLIPSTACK/VERSION → add "## X.Y.Z" to CLIPSTACK/CHANGELOG.md → push to main.
+# The app is ad-hoc signed (not notarised): first launch → right-click the app → Open.
+name: CLIPSTACK release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "CLIPSTACK/**"
+      - ".github/workflows/clipstack-release.yml"
+      - ".github/scripts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clipstack-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: CLIPSTACK
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        run: echo "VERSION=$(tr -d ' \n' < VERSION)" >> "$GITHUB_ENV"
+
+      - name: Build app
+        run: |
+          BUILD_ONLY=1 bash build.sh
+
+      - name: Set version and sign (ad hoc)
+        run: |
+          APP="build/CLIPSTACK.app"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist" \
+            || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string $VERSION" "$APP/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${{ github.run_number }}" "$APP/Contents/Info.plist" \
+            || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string ${{ github.run_number }}" "$APP/Contents/Info.plist"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep "$APP"
+          README=README.md ../.github/scripts/make-dmg.sh "$APP" "CLIPSTACK $VERSION" "dist/CLIPSTACK.dmg"
+
+      - name: Keep the build as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: clipstack-${{ env.VERSION }}
+          path: CLIPSTACK/dist/CLIPSTACK.dmg
+
+      - name: Publish release (only for a new version)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          F="$RUNNER_TEMP/$(echo "CLIPSTACK" | tr ' ' '-')-$VERSION.dmg"
+          cp "dist/CLIPSTACK.dmg" "$F"
+          ../.github/scripts/publish-release.sh "clipstack-v$VERSION" "CLIPSTACK $VERSION" CHANGELOG.md "$VERSION" "$F"

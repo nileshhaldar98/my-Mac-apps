@@ -1,13 +1,14 @@
-# Edit Deck for Final Cut — builds the DMG on a Mac runner and publishes a GitHub Release for every new version
-# (bump with EditDeck-FCP/build.sh X.Y.Z, add a CHANGELOG entry, push to main).
-name: Edit Deck for Final Cut release
+# Edit Deck for Final Cut Pro (Mac only): DMG, one release per new version.
+# Release: EditDeck/FinalCut/build.sh X.Y.Z → add "## X.Y.Z" to EditDeck/FinalCut/CHANGELOG.md → push to main.
+name: Edit Deck (Final Cut) release
 
 on:
   push:
     branches: [main]
     paths:
-      - "EditDeck-FCP/**"
+      - "EditDeck/FinalCut/**"
       - ".github/workflows/editdeck-fcp-release.yml"
+      - ".github/scripts/**"
   workflow_dispatch:
 
 permissions:
@@ -22,11 +23,11 @@ jobs:
     runs-on: macos-latest
     defaults:
       run:
-        working-directory: EditDeck-FCP
+        working-directory: EditDeck/FinalCut
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build DMG
+      - name: Build app and DMG
         run: |
           chmod +x build.sh
           ./build.sh
@@ -36,19 +37,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Edit-Deck-for-Final-Cut-${{ env.VERSION }}
-          path: EditDeck-FCP/dist/Edit Deck for Final Cut.dmg
+          path: EditDeck/FinalCut/dist/Edit Deck for Final Cut.dmg
 
       - name: Publish release (only for a new version)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="editdeck-fcp-v$VERSION"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists — bump the version to publish a new one."
-            exit 0
-          fi
-          awk -v v="$VERSION" '$0 ~ "^## "v {on=1; next} /^## / {on=0} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          [ -s "$RUNNER_TEMP/notes.md" ] || echo "Edit Deck for Final Cut $VERSION" > "$RUNNER_TEMP/notes.md"
           cp "dist/Edit Deck for Final Cut.dmg" "$RUNNER_TEMP/Edit-Deck-for-Final-Cut-$VERSION.dmg"
-          gh release create "$TAG" "$RUNNER_TEMP/Edit-Deck-for-Final-Cut-$VERSION.dmg" \
-            --title "Edit Deck for Final Cut $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA"
+          ../../.github/scripts/publish-release.sh "editdeck-fcp-v$VERSION" "Edit Deck for Final Cut $VERSION" CHANGELOG.md "$VERSION" \
+            "$RUNNER_TEMP/Edit-Deck-for-Final-Cut-$VERSION.dmg"

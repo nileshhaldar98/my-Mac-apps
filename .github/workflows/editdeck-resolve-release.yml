@@ -1,13 +1,14 @@
-# Edit Deck for Resolve — builds the DMG on a Mac runner and publishes a GitHub Release for every new version
-# (bump with EditDeck-Resolve/build.sh X.Y.Z, add a CHANGELOG entry, push to main).
-name: Edit Deck for Resolve release
+# Edit Deck for DaVinci Resolve: Mac DMG and Windows zip, one release per new version.
+# Release: EditDeck/Resolve/build.sh X.Y.Z → add "## X.Y.Z" to EditDeck/Resolve/CHANGELOG.md → push to main.
+name: Edit Deck (Resolve) release
 
 on:
   push:
     branches: [main]
     paths:
-      - "EditDeck-Resolve/**"
+      - "EditDeck/Resolve/**"
       - ".github/workflows/editdeck-resolve-release.yml"
+      - ".github/scripts/**"
   workflow_dispatch:
 
 permissions:
@@ -22,35 +23,33 @@ jobs:
     runs-on: macos-latest
     defaults:
       run:
-        working-directory: EditDeck-Resolve
+        working-directory: EditDeck/Resolve
     steps:
       - uses: actions/checkout@v4
       - name: Install Lua (syntax check)
         run: brew install lua
 
-      - name: Build DMG
+      - name: Build Mac DMG and Windows zip
         run: |
-          chmod +x build.sh
+          chmod +x build.sh build-windows.sh
           ./build.sh
+          ./build-windows.sh
           echo "VERSION=$(cat dist/VERSION)" >> "$GITHUB_ENV"
 
-      - name: Keep the build as an artifact
+      - name: Keep the builds as artifacts
         uses: actions/upload-artifact@v4
         with:
           name: Edit-Deck-for-Resolve-${{ env.VERSION }}
-          path: EditDeck-Resolve/dist/Edit Deck for Resolve.dmg
+          path: |
+            EditDeck/Resolve/dist/Edit Deck for Resolve.dmg
+            EditDeck/Resolve/dist/Edit Deck for Resolve (Windows).zip
 
       - name: Publish release (only for a new version)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="editdeck-resolve-v$VERSION"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists — bump the version to publish a new one."
-            exit 0
-          fi
-          awk -v v="$VERSION" '$0 ~ "^## "v {on=1; next} /^## / {on=0} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          [ -s "$RUNNER_TEMP/notes.md" ] || echo "Edit Deck for Resolve $VERSION" > "$RUNNER_TEMP/notes.md"
-          cp "dist/Edit Deck for Resolve.dmg" "$RUNNER_TEMP/Edit-Deck-for-Resolve-$VERSION.dmg"
-          gh release create "$TAG" "$RUNNER_TEMP/Edit-Deck-for-Resolve-$VERSION.dmg" \
-            --title "Edit Deck for Resolve $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA"
+          cp "dist/Edit Deck for Resolve.dmg" "$RUNNER_TEMP/Edit-Deck-for-Resolve-$VERSION-mac.dmg"
+          cp "dist/Edit Deck for Resolve (Windows).zip" "$RUNNER_TEMP/Edit-Deck-for-Resolve-$VERSION-windows.zip"
+          ../../.github/scripts/publish-release.sh "editdeck-resolve-v$VERSION" "Edit Deck for Resolve $VERSION" CHANGELOG.md "$VERSION" \
+            "$RUNNER_TEMP/Edit-Deck-for-Resolve-$VERSION-mac.dmg" \
+            "$RUNNER_TEMP/Edit-Deck-for-Resolve-$VERSION-windows.zip"

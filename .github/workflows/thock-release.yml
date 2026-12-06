@@ -1,0 +1,61 @@
+# Thock: builds the Mac app, wraps it in a DMG and publishes a release for each new version.
+# Release: bump thock-main/VERSION → add "## X.Y.Z" to thock-main/CHANGELOG.md → push to main.
+# The app is ad-hoc signed (not notarised): first launch → right-click the app → Open.
+name: Thock release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "thock-main/**"
+      - ".github/workflows/thock-release.yml"
+      - ".github/scripts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: thock-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: thock-main
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        run: echo "VERSION=$(tr -d ' \n' < VERSION)" >> "$GITHUB_ENV"
+
+      - name: Build app
+        run: |
+          bash build.sh
+
+      - name: Set version and sign (ad hoc)
+        run: |
+          APP="build/Thock.app"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist" \
+            || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string $VERSION" "$APP/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${{ github.run_number }}" "$APP/Contents/Info.plist" \
+            || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string ${{ github.run_number }}" "$APP/Contents/Info.plist"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep "$APP"
+          README=README.md ../.github/scripts/make-dmg.sh "$APP" "Thock $VERSION" "dist/Thock.dmg"
+
+      - name: Keep the build as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: thock-${{ env.VERSION }}
+          path: thock-main/dist/Thock.dmg
+
+      - name: Publish release (only for a new version)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          F="$RUNNER_TEMP/$(echo "Thock" | tr ' ' '-')-$VERSION.dmg"
+          cp "dist/Thock.dmg" "$F"
+          ../.github/scripts/publish-release.sh "thock-v$VERSION" "Thock $VERSION" CHANGELOG.md "$VERSION" "$F"

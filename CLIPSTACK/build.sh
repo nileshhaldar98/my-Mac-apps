@@ -65,6 +65,9 @@ echo "==> Signing (ad-hoc)"
 xattr -cr "$APP" 2>/dev/null || true
 codesign --force --deep --sign - "$APP"
 
+# BUILD_ONLY=1 (used by GitHub Actions): stop after building build/*.app, don't install or launch
+if [ "${BUILD_ONLY:-}" = "1" ]; then echo "Built $APP"; exit 0; fi
+
 echo "==> Quitting any running copy"
 if pgrep -x "$APP_NAME" >/dev/null 2>&1; then
   osascript -e "tell application id \"$BUNDLE_ID\" to quit" >/dev/null 2>&1 || true
