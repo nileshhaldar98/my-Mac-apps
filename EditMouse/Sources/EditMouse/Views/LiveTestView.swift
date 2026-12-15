@@ -12,44 +12,50 @@ struct LiveTestView: View {
     }()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Live Test").font(.title2.weight(.semibold))
-            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
-                GridRow {
-                    Text("Input capture").foregroundStyle(.secondary)
-                    Label(state.tapRunning ? "Running" : "Stopped (needs Accessibility permission)",
-                          systemImage: state.tapRunning ? "checkmark.circle.fill" : "xmark.octagon.fill")
-                        .foregroundStyle(state.tapRunning ? .green : .red)
+        Form {
+            Section {
+                LabeledContent("Mouse capture") {
+                    Label(state.tapRunning ? "Running" : "Off: needs Accessibility permission",
+                          systemImage: state.tapRunning ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                        .foregroundStyle(state.tapRunning ? .green : .orange)
                 }
-                GridRow {
-                    Text("App in front").foregroundStyle(.secondary)
-                    Text("\(state.frontmostName)  \(state.frontmostBundleID ?? "")")
-                        .textSelection(.enabled)
+                LabeledContent("App in front") {
+                    Text(state.frontmostName)
                 }
-                GridRow {
-                    Text("Active profile").foregroundStyle(.secondary)
+                LabeledContent("Active profile") {
                     Text(state.activeProfileName)
                 }
+            } footer: {
+                Text("Press mouse buttons, scroll, or hold a button and drag. You'll see what EditMouse receives and what it fires. Buttons: 3 middle, 4 back, 5 forward, 6+ extra. Left and right clicks are never touched. While this window is in front, only the Global profile is active.")
             }
-            Text("Press mouse buttons, scroll, or hold a button and drag: this shows what EditMouse sees and what it fires. Buttons: 3 middle, 4 back, 5 forward, 6+ extra. Left and right clicks are never touched. Note: while this window is in front, only the Global profile is active.")
-                .font(.callout).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
 
-            HStack {
-                Text("Events").font(.headline)
-                Spacer()
-                Button("Clear") { log.clear() }
-            }
-            List(log.lines) { line in
-                HStack(alignment: .firstTextBaseline) {
-                    Text(Self.timeFormat.string(from: line.time)).foregroundStyle(.secondary)
-                    Text(line.text).foregroundStyle(line.text.hasPrefix("→") ? Color.accentColor : .primary)
+            Section {
+                if log.lines.isEmpty {
+                    Text("Nothing yet. Press an extra mouse button.")
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(log.lines) { line in
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Text(Self.timeFormat.string(from: line.time))
+                                .foregroundStyle(.tertiary)
+                            Text(line.text)
+                                .foregroundStyle(line.text.hasPrefix("→") ? Color.accentColor : .primary)
+                        }
+                        .font(.system(.callout, design: .monospaced))
+                    }
                 }
-                .font(.system(.callout, design: .monospaced))
+            } header: {
+                HStack {
+                    Text("Events")
+                    Spacer()
+                    Button("Clear") { log.clear() }
+                        .controlSize(.small)
+                        .disabled(log.lines.isEmpty)
+                }
             }
-            .listStyle(.bordered)
         }
-        .padding(16)
+        .formStyle(.grouped)
+        .navigationTitle("Live Test")
         .onAppear { log.isVisible = true }
         .onDisappear { log.isVisible = false }
     }

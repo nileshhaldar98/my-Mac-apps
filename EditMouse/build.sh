@@ -37,6 +37,18 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/EditMouse"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
+
+echo "▸ Making the icon"
+make_icon() {
+  swift make_icon.swift build/icon.png 2>/dev/null || return 1
+  local ICONSET=build/AppIcon.iconset; mkdir -p "$ICONSET"
+  for s in 16 32 128 256 512; do
+    sips -z $s $s build/icon.png --out "$ICONSET/icon_${s}x${s}.png" >/dev/null || return 1
+    local d=$((s*2)); sips -z $d $d build/icon.png --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null || return 1
+  done
+  iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+}
+make_icon || echo "  (icon skipped, the app still works)"
 codesign --force --sign - --identifier app.editmouse.EditMouse "$APP"
 echo "✓ Built $APP"
 

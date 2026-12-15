@@ -4,38 +4,78 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum SidebarItem: Hashable {
-    case general, liveTest, profile(UUID)
+    case permission, general, liveTest, profile(UUID)
+}
+
+/// System Settings–style sidebar icon: a white symbol on a small coloured rounded square.
+struct SettingsIcon: View {
+    let symbol: String
+    let color: Color
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 22, height: 22)
+            .background(color.gradient, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+    }
 }
 
 struct SettingsRoot: View {
     @EnvironmentObject var state: AppState
-    @State private var selection: SidebarItem? = .liveTest
+    @State private var selection: SidebarItem?
 
+    init(initialSelection: SidebarItem? = nil) {
+        _selection = State(initialValue: initialSelection)
+    }
+
+    // Keep NavigationSplitView as the window's root and don't stack banners above the
+    // detail column: both made macOS draw an empty window.
     var body: some View {
-        VStack(spacing: 0) {
-            if !state.trusted { PermissionBanner() }
-            NavigationSplitView {
-                List(selection: $selection) {
-                    Section("EditMouse") {
-                        Label("General", systemImage: "gearshape").tag(SidebarItem.general)
-                        Label("Live Test", systemImage: "waveform.path.ecg").tag(SidebarItem.liveTest)
-                    }
-                    Section("Profiles") {
-                        ForEach(state.config.profiles) { profile in
-                            Label(profile.name, systemImage: profile.isGlobal ? "globe" : "app.dashed")
-                                .foregroundStyle(profile.enabled ? .primary : .secondary)
-                                .tag(SidebarItem.profile(profile.id))
+        NavigationSplitView {
+            List(selection: $selection) {
+                if !state.trusted {
+                    Section {
+                        Label { Text("Allow Access").fontWeight(.semibold) } icon: {
+                            SettingsIcon(symbol: "hand.raised.fill", color: .orange)
                         }
+                        .tag(SidebarItem.permission)
                     }
                 }
-                .safeAreaInset(edge: .bottom) {
-                    AddProfileMenu(selection: $selection)
-                        .padding(10)
+                Section {
+                    Label { Text("General") } icon: { SettingsIcon(symbol: "gearshape.fill", color: .gray) }
+                        .tag(SidebarItem.general)
+                    Label { Text("Live Test") } icon: { SettingsIcon(symbol: "waveform.path.ecg", color: .green) }
+                        .tag(SidebarItem.liveTest)
                 }
-                .navigationSplitViewColumnWidth(min: 200, ideal: 230)
-            } detail: {
-                detail
+                Section("Profiles") {
+                    ForEach(state.config.profiles) { profile in
+                        Label {
+                            Text(profile.name)
+                                .foregroundStyle(profile.enabled ? .primary : .secondary)
+                        } icon: {
+                            ProfileIcon(profile: profile)
+                        }
+                        .tag(SidebarItem.profile(profile.id))
+                    }
+                }
             }
+            .listStyle(.sidebar)
+            .safeAreaInset(edge: .bottom) {
+                AddProfileMenu(selection: $selection)
+                    .padding(10)
+            }
+            .navigationSplitViewColumnWidth(min: 210, ideal: 230, max: 300)
+        } detail: {
+            detail
+        }
+        .navigationTitle("EditMouse")
+        .onAppear {
+            if selection == nil { selection = state.trusted ? .liveTest : .permission }
+            NSApp.activate(ignoringOtherApps: true)
+        }
+        .onChange(of: state.trusted) { _, trusted in
+            if trusted, selection == .permission { selection = .liveTest }
         }
         .alert("EditMouse", isPresented: Binding(
             get: { state.errorMessage != nil },
@@ -49,6 +89,8 @@ struct SettingsRoot: View {
 
     @ViewBuilder private var detail: some View {
         switch selection {
+        case .permission:
+            PermissionView()
         case .general:
             GeneralView()
         case .liveTest:
@@ -66,31 +108,110 @@ struct SettingsRoot: View {
     }
 
     private var placeholder: some View {
-        Text("Pick a profile on the left").foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        ContentUnavailableView("Pick a profile", systemImage: "computermouse",
+                               description: Text("Choose a profile in the sidebar to see its mappings."))
     }
 }
 
-struct PermissionBanner: View {
+/// The app's own icon when it's installed, otherwise a coloured symbol.
+struct ProfileIcon: View {
+    let profile: Profile
+
+    var body: some View {
+        if profile.isGlobal {
+            SettingsIcon(symbol: "globe", color: .blue)
+        } else if let image = Self.appIcon(bundleID: profile.bundleID) {
+            Image(nsImage: image).resizable().frame(width: 22, height: 22)
+        } else {
+            SettingsIcon(symbol: "app.fill", color: .purple)
+        }
+    }
+
+    private static var cache: [String: NSImage] = [:]
+
+    static func appIcon(bundleID: String?) -> NSImage? {
+        guard let bundleID, !bundleID.isEmpty else { return nil }
+        if let cached = cache[bundleID] { return cached }
+        // Presets store a prefix ("com.adobe.PremierePro"); look for any installed version.
+        let workspace = NSWorkspace.shared
+        var url = workspace.urlForApplication(withBundleIdentifier: bundleID)
+        if url == nil {
+            let running = workspace.runningApplications.first { $0.bundleIdentifier?.hasPrefix(bundleID) == true }
+            url = running?.bundleURL
+        }
+        if url == nil, let apps = try? FileManager.default.contentsOfDirectory(
+            at: URL(fileURLWithPath: "/Applications"), includingPropertiesForKeys: nil) {
+            for folder in apps {
+                let candidates = folder.pathExtension == "app" ? [folder]
+                    : ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
+                        .filter { $0.pathExtension == "app" }
+                if let match = candidates.first(where: { Bundle(url: $0)?.bundleIdentifier?.hasPrefix(bundleID) == true }) {
+                    url = match
+                    break
+                }
+            }
+        }
+        guard let url else { return nil }
+        let icon = workspace.icon(forFile: url.path)
+        cache[bundleID] = icon
+        return icon
+    }
+}
+
+struct PermissionView: View {
     @EnvironmentObject var state: AppState
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "hand.raised.fill").font(.title2).foregroundStyle(.orange)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("EditMouse needs Accessibility permission").font(.headline)
-                Text("It reads your mouse buttons and scroll wheel and sends keyboard shortcuts to your editing apps. macOS only allows that for apps you approve. Turn EditMouse on in System Settings › Privacy & Security › Accessibility; it starts working within a couple of seconds, no restart needed.")
-                    .font(.callout).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+        Form {
+            Section {
+                HStack(spacing: 16) {
+                    Image(systemName: "hand.raised.fill")
+                        .font(.system(size: 34))
+                        .foregroundStyle(.orange)
+                        .frame(width: 56)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Allow EditMouse to use your mouse")
+                            .font(.title3.weight(.semibold))
+                        Text("EditMouse reads your extra mouse buttons and scroll wheel and sends shortcuts to your editing apps. macOS only lets apps you approve do that.")
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.vertical, 6)
             }
-            Spacer()
-            VStack(alignment: .trailing) {
-                Button("Ask for Permission") { state.requestPermission() }
-                Button("Open Settings") { state.openAccessibilitySettings() }
+            Section("How to allow it") {
+                step(1, "Click Open Accessibility Settings below.")
+                step(2, "Find EditMouse in the list and switch it on.")
+                step(3, "Come back here. EditMouse starts in a couple of seconds, with no restart needed.")
+            }
+            Section {
+                HStack {
+                    Spacer()
+                    Button("Open Accessibility Settings") {
+                        state.requestPermission()
+                        state.openAccessibilitySettings()
+                    }
+                    .keyboardShortcut(.defaultAction)
+                    .controlSize(.large)
+                }
+            } footer: {
+                Text("Updated EditMouse but it stopped working? Remove it from the Accessibility list with the – button and switch it on again: macOS ties the permission to each version.")
             }
         }
-        .padding(14)
-        .background(Color.orange.opacity(0.12))
+        .formStyle(.grouped)
+        .navigationTitle("Allow Access")
+    }
+
+    private func step(_ number: Int, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text("\(number)")
+                .font(.callout.weight(.bold))
+                .foregroundStyle(.white)
+                .frame(width: 22, height: 22)
+                .background(Color.accentColor, in: Circle())
+            Text(text)
+            Spacer(minLength: 0)
+        }
     }
 }
 
@@ -118,7 +239,9 @@ struct AddProfileMenu: View {
             Label("Add App Profile", systemImage: "plus")
                 .frame(maxWidth: .infinity)
         }
-        .menuStyle(.borderedButton)
+        .menuStyle(.button)
+        .buttonStyle(.bordered)
+        .controlSize(.large)
     }
 
     private var runningApps: [NSRunningApplication] {

@@ -81,6 +81,8 @@ final class AppState: ObservableObject {
         }
 
         refreshPermission()
+        // First thing on a fresh install: macOS's own "allow access" prompt.
+        if !trusted { requestPermission() }
         permissionTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
             self?.refreshPermission()
         }
@@ -89,7 +91,10 @@ final class AppState: ObservableObject {
     // MARK: Permission & event tap
 
     func refreshPermission() {
-        let nowTrusted = AXIsProcessTrusted()
+        var nowTrusted = AXIsProcessTrusted()
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["EDITMOUSE_FAKE_UNTRUSTED"] != nil { nowTrusted = false }
+        #endif
         if trusted != nowTrusted { trusted = nowTrusted }
         if nowTrusted, !capture.isRunning {
             if capture.start() { liveLog.add("Event tap started") }

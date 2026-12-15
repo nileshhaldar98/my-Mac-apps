@@ -47,14 +47,17 @@ struct ProfileView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        HStack(alignment: .center, spacing: 14) {
+            ProfileIcon(profile: profile)
+                .scaleEffect(2.0)
+                .frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 4) {
                 TextField("Profile name", text: $profile.name)
                     .textFieldStyle(.plain)
                     .font(.title2.weight(.semibold))
                 Text(profile.isGlobal
-                     ? "Applies in every app. App profiles override it; anything they don't map falls back to here."
-                     : "Active when an app whose bundle ID starts with \(profile.bundleID ?? "") is in front.")
+                     ? "Works in every app. App profiles override it; anything they don't map falls back to here."
+                     : "Active while \(profile.name) is in front (\(profile.bundleID ?? "")).")
                     .font(.callout).foregroundStyle(.secondary)
             }
             Spacer()
