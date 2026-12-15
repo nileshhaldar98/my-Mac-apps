@@ -36,6 +36,38 @@
   function seqBin() { return list(cfg.folders).filter(function (f) { return /sequence/i.test(f); })[0] || "Sequences"; }
   /* standard folders (except Exports and the Sequences one) in every project; mkdir is a no-op when they exist */
   function makeStd(dir) { list(cfg.folders).forEach(function (f) { try { fs.mkdirSync(pathMod.join(dir, f), { recursive: true }); } catch (e) {} }); }
+  function isStd(n) { return list(cfg.folders).some(function (f) { return f.toLowerCase() === String(n).toLowerCase(); }); }
+  /* organise a folder on disk: standard folders made; other top-level folders → Footage; loose video → Footage,
+     audio → Music, images → Assets. Only for folders without a Premiere project yet, so no media goes offline. */
+  function organise(dir) {
+    makeStd(dir);
+    var fb = footBin(), moved = 0;
+    if (!fb) { return 0; }
+    var names = [];
+    try { names = fs.readdirSync(dir); } catch (e) { return 0; }
+    names.forEach(function (n) {
+      if (n.charAt(0) === "." || n.charAt(0) === "_" || isStd(n) || /^Adobe Premiere Pro /i.test(n) || /\.prproj$/i.test(n)) { return; }
+      var p = pathMod.join(dir, n), to = "";
+      if (isDir(p)) {
+        if (/^proxies$/i.test(n)) { return; }
+        /* "B Roll", "music", "sfx"… → the matching standard folder when that one is still empty */
+        var key = function (x) { return String(x).toLowerCase().replace(/^\d+\s*/, "").replace(/[^a-z]/g, ""); };
+        var same = list(cfg.folders).filter(function (f) { return key(f) === key(n); })[0];
+        if (same) {
+          var sp = pathMod.join(dir, same), empty = true;
+          try { empty = fs.readdirSync(sp).every(function (x) { return x === ".DS_Store"; }); } catch (e) {}
+          if (empty) { try { fs.rmSync(sp, { recursive: true }); fs.renameSync(p, sp); moved++; } catch (e) {} return; }
+        }
+        to = fb;
+      }
+      else if (MEDIA.test(n)) { to = AUDIO.test(n) ? (binLike(/music/i) || fb) : IMAGE.test(n) ? (binLike(/assets|graphics/i) || fb) : fb; }
+      if (!to) { return; }
+      var dest = pathMod.join(dir, to, n);
+      if (fs.existsSync(dest)) { return; }
+      try { fs.renameSync(p, dest); moved++; } catch (e) {}
+    });
+    return moved;
+  }
   function sameP(a, b) { a = pathMod.normalize(a || ""); b = pathMod.normalize(b || ""); return window.EDP.win ? a.toLowerCase() === b.toLowerCase() : a === b; }
   function isDir(p) { try { return fs.statSync(p).isDirectory(); } catch (e) { return false; } }
   function volumeOf(p) { return window.EDP.volumeOf(p); }
@@ -65,8 +97,10 @@
         var p = pathMod.join(d, n);
         if (isDir(p)) {
           if (depth > 6 || /^Adobe Premiere Pro /i.test(n) || /^proxies$/i.test(n) || (depth === 0 && /export/i.test(n))) { return; }
-          folders.push(parts.concat([n]));
-          walk(p, parts.concat([n]), depth + 1);
+          /* a top-level folder that isn't one of the standard ones (a client, a shoot day…) is footage */
+          var into = depth === 0 && fb && !isStd(n) ? [fb, n] : parts.concat([n]);
+          folders.push(into);
+          walk(p, into, depth + 1);
         } else if (MEDIA.test(n)) {
           var lb = parts.length ? "" : looseBin(dir, n);
           files.push({ bin: parts.length ? parts : (lb ? [lb] : []), path: p });
@@ -103,8 +137,10 @@
       try { names = fs.readdirSync(r.path); } catch (e) { return; }
       names.sort(function (a, b) { return a.localeCompare(b); }).forEach(function (n) {
         var d = pathMod.join(r.path, n);
-        if (n.charAt(0) === "." || !isDir(d)) { return; }
-        found.push({ kind: r.kind, name: n, dir: d, proj: prprojIn(d) });
+        if (n.charAt(0) === "." || n.charAt(0) === "_" || !isDir(d)) { return; }
+        var pj = prprojIn(d);
+        if (cfg.autoOrg !== false) { if (pj) { makeStd(d); } else { organise(d); } }
+        found.push({ kind: r.kind, name: n, dir: d, proj: pj });
       });
     });
     draw();
@@ -150,7 +186,9 @@
     try {
       fs.mkdirSync(dir, { recursive: true });
       makeStd(dir);
-      ["Previews", "Auto-Save", "Captured", "Captions", "Proxies"].forEach(function (f) { fs.mkdirSync(pathMod.join(dir, "_Cache", f), { recursive: true }); });
+      if (!prprojIn(dir)) { organise(dir); }
+      /* _Cache holds only Edit Deck's own files (captions, text); previews, auto-saves and proxies stay where Premiere puts them */
+      ["Captions", "Text"].forEach(function (f) { fs.mkdirSync(pathMod.join(dir, "_Cache", f), { recursive: true }); });
       fs.writeFileSync(pathMod.join(dir, "_Cache", "edit-deck.json"), JSON.stringify({ name: name, created: new Date().toISOString() }));
     } catch (e) { ED.setStatus("Couldn't create the folder: " + e.message, "err"); return; }
     var m = scanMedia(dir);
@@ -182,6 +220,7 @@
     var m = scanMedia(pathMod.dirname(c));
     dropEmptyPremiereFolders(m.dir);
     ED.setStatus("Syncing bins…");
+    lastSig[m.dir] = sig(m);
     ED.run("deckSync", JSON.stringify(m));
   };
   $("pjRefresh").onclick = function () { refreshCurrent(scan); };
@@ -237,6 +276,32 @@
     });
   });
   $("pjReset").onclick = function () { ["folders", "seqs", "size", "fps"].forEach(function (k) { cfg[k] = DEF[k]; }); save(); drawSettings(); draw(); };
+
+  /* ---------- auto-sync: new files in the open project's folder → bins, without clicking ---------- */
+  var lastSig = {}, watcher = null, watchDir = "", syncTimer = null;
+  function sig(m) { return m.files.map(function (f) { return f.path; }).join("|") + "#" + m.folders.map(function (f) { return f.join("/"); }).join("|"); }
+  function autoSync() {
+    if (cfg.autoSync === false) { return; }
+    var c = ED.deckCache(null);
+    if (!c) { return; }
+    var dir = pathMod.dirname(c);
+    makeStd(dir);
+    var m = scanMedia(dir), k = sig(m);
+    if (lastSig[dir] === k) { return; }
+    lastSig[dir] = k;
+    ED.run("deckSync", JSON.stringify(m), function (msg) { if (!/Already in sync/.test(msg)) { ED.setStatus(msg, "ok"); } });
+  }
+  function queueSync() { clearTimeout(syncTimer); syncTimer = setTimeout(autoSync, 2500); }
+  function watch() {
+    var c = ED.deckCache(null), dir = c ? pathMod.dirname(c) : "";
+    if (dir === watchDir) { return; }
+    if (watcher) { try { watcher.close(); } catch (e) {} watcher = null; }
+    watchDir = dir;
+    if (!dir) { return; }
+    try { watcher = fs.watch(dir, { recursive: true }, function (ev, f) { if (f && !/^(_Cache|\.)|[\/\\]\.|\.part$|\.edtmp\./.test(String(f))) { queueSync(); } }); } catch (e) { watcher = null; }
+  }
+  var refreshCurrent0 = refreshCurrent;
+  refreshCurrent = function (cb) { refreshCurrent0(function () { watch(); queueSync(); if (cb) { cb(); } }); };
 
   /* on open, and whenever the panel gets focus: drives come and go, projects switch */
   try { fs.mkdirSync(cfg.mac, { recursive: true }); } catch (e) {}

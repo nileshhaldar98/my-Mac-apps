@@ -80,22 +80,110 @@
     $("dlDest").innerHTML = opts.map(function (p) { return '<option value="' + p.replace(/"/g, "&quot;") + '">' + p.replace(os.homedir(), "~") + "</option>"; }).join("");
   }
 
+  /* ---------- any link: direct files, Drive/Dropbox shares, Spotify ---------- */
+  var ENVX = function () { return Object.assign({}, process.env, { PATH: ENV_PATH, HOME: os.homedir() }); };
+  var UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36";
+  function directUrl(u) {
+    var m = /drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?.*id=)([\w-]+)/.exec(u);
+    if (m) { return "https://drive.usercontent.google.com/download?id=" + m[1] + "&export=download&confirm=t"; }
+    if (/dropbox\.com\//.test(u)) { return u.replace(/([?&])dl=0/, "$1dl=1") + (/[?&]dl=1/.test(u) ? "" : (u.indexOf("?") > 0 ? "&dl=1" : "?dl=1")); }
+    return u;
+  }
+  /* HEAD-like probe: final content type + file name, without downloading the body */
+  function probe(u, cb) {
+    cp.execFile("curl", ["-sIL", "-A", UA, "--max-time", "20", u], { env: ENVX(), maxBuffer: 4 * 1024 * 1024 }, function (err, out) {
+      var blocks = String(out || "").split(/\r?\n\r?\n/).filter(function (b) { return /^HTTP/i.test(b.trim()); });
+      var last = blocks.length ? blocks[blocks.length - 1] : "";
+      var ct = (/^content-type:\s*([^;\r\n]+)/im.exec(last) || [])[1] || "";
+      var cd = (/^content-disposition:.*filename\*?=(?:UTF-8'')?"?([^";\r\n]+)/im.exec(last) || [])[1] || "";
+      var len = Number((/^content-length:\s*(\d+)/im.exec(last) || [])[1]) || 0;
+      cb({ type: ct.toLowerCase().trim(), name: cd ? decodeURIComponent(cd) : "", size: len });
+    });
+  }
+  function nameFrom(u, p) {
+    var n = p.name;
+    if (!n) { try { n = decodeURIComponent(new URL(u).pathname.split("/").pop() || ""); } catch (e) { n = ""; } }
+    n = String(n || "download").replace(/[\/:*?"<>|]/g, "_").slice(0, 120);
+    if (!/\.[a-z0-9]{2,5}$/i.test(n)) {
+      var ext = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp", "video/mp4": "mp4",
+        "video/quicktime": "mov", "audio/mpeg": "mp3", "audio/wav": "wav", "audio/x-wav": "wav", "application/zip": "zip", "image/svg+xml": "svg" }[p.type];
+      if (ext) { n += "." + ext; }
+    }
+    return n;
+  }
+  function fmtSize(b) { return !b ? "" : b > 1e9 ? (b / 1e9).toFixed(1) + " GB" : b > 1e6 ? (b / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1e3)) + " KB"; }
+  function showFile(u, p) {
+    info = { _url: u, _direct: true, _name: nameFrom(u, p), _type: p.type };
+    $("dlTitle").textContent = info._name;
+    $("dlMeta").textContent = [p.type || "file", fmtSize(p.size)].filter(Boolean).join(" · ");
+    $("dlThumb").removeAttribute("src");
+    fillDest(); setChoices("file");
+    show("dlInfo", true);
+    ED.setStatus("Ready to download the file", "ok");
+  }
+  function setChoices(mode) {
+    document.querySelectorAll("#dlChoices button").forEach(function (b) {
+      b.hidden = mode === "file" ? b.dataset.q !== "file" : mode === "audio" ? b.dataset.q !== "mp3" : b.dataset.q === "file";
+    });
+  }
+  /* Spotify streams are DRM-locked: read the track name + artist from the page, then get that song from YouTube as MP3 */
+  function spotify(u) {
+    ED.setStatus("Reading the Spotify page…", "ok");
+    /* plain curl agent: Spotify serves the full player (no meta tags) to browsers */
+    cp.execFile("curl", ["-sL", "--max-time", "20", u], { env: ENVX(), maxBuffer: 16 * 1024 * 1024 }, function (err, html) {
+      var meta = function (k) { var m = new RegExp('<meta[^>]+(?:property|name)="' + k + '"[^>]+content="([^"]*)"', "i").exec(html || ""); return m ? m[1].replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"') : ""; };
+      var title = meta("og:title"), desc = meta("og:description"), img = meta("og:image");
+      if (!title) { ED.setStatus("Couldn't read that Spotify link.", "err"); return; }
+      var artist = /\/(track|album)\//.test(u) ? (desc.split(" · ")[0] || "") : "";
+      if (/\/(playlist|album|show)\//.test(u)) { ED.setStatus("Spotify: paste a single song link (playlists and albums aren't supported).", "err"); return; }
+      info = { _url: "ytsearch1:" + title + " " + artist + " audio", title: title, _spotify: true };
+      $("dlTitle").textContent = title;
+      $("dlMeta").textContent = (artist ? artist + " · " : "") + "Spotify — saved as MP3 from the matching YouTube upload";
+      if (img) { $("dlThumb").src = img; } else { $("dlThumb").removeAttribute("src"); }
+      fillDest(); setChoices("audio");
+      show("dlInfo", true);
+      ED.setStatus("Ready: download as MP3", "ok");
+    });
+  }
+
   function check() {
     var url = $("dlUrl").value.trim();
     if (!/^https?:\/\//i.test(url)) { ED.setStatus("Paste a full link starting with https://", "err"); return; }
+    if (proc) { ED.setStatus("A download is still running — cancel it first.", "err"); return; }
+    show("dlInfo", false); show("dlProg", false); show("dlMissing", false);
+    if (/open\.spotify\.com\//.test(url)) { if (!ytdlp()) { show("dlMissing", true); return; } spotify(url); return; }
+    var du = directUrl(url);
+    ED.setStatus("Checking link…", "ok");
+    probe(du, function (p) {
+      /* anything that isn't a web page is a file: download it as is */
+      if (p.type && !/text\/html|application\/xhtml/.test(p.type) && !/youtube|youtu\.be|instagram|tiktok|vimeo|facebook|fb\.watch|twitter|x\.com/i.test(url)) { showFile(du, p); return; }
+      if (du !== url) { showFile(du, p); return; }
+      checkMedia(url);
+    });
+  }
+
+  function checkMedia(url) {
     var bin = ytdlp();
     show("dlMissing", !bin);
     if (!bin) { return; }
     show("dlInfo", false); show("dlProg", false);
     ED.setStatus("Checking link…", "ok");
     cp.execFile(bin, ["-J", "--no-playlist", "--no-warnings", url], { env: Object.assign({}, process.env, { PATH: ENV_PATH, HOME: os.homedir() }), maxBuffer: 64 * 1024 * 1024 }, function (err, stdout, stderr) {
-      if (err) { ED.setStatus("Couldn't read that link: " + String(stderr || err.message).split("\n").filter(Boolean).pop(), "err"); return; }
+      if (err) {
+        /* not a video page: offer the page's own file (or say what went wrong) */
+        var why = String(stderr || err.message).split("\n").filter(Boolean).pop() || "";
+        probe(url, function (p) {
+          if (p.type && !/text\/html/.test(p.type)) { showFile(url, p); return; }
+          ED.setStatus(/Unsupported URL/i.test(why) ? "No video or file found on that page." : "Couldn't read that link: " + why, "err");
+        });
+        return;
+      }
       try { info = JSON.parse(stdout); } catch (e) { ED.setStatus("Unexpected reply from yt-dlp.", "err"); return; }
       info._url = url;
       $("dlTitle").textContent = info.title || info.id;
       $("dlMeta").textContent = [info.extractor_key, info.uploader, fmtDur(info.duration)].filter(Boolean).join(" · ");
       $("dlThumb").src = info.thumbnail || "";
-      fillDest();
+      fillDest(); setChoices("video");
       /* what sizes exist? (short side, so vertical 2160×3840 counts as 4K) */
       var top = 0;
       (info.formats || []).forEach(function (f) { if (f.vcodec && f.vcodec !== "none" && f.width && f.height) { top = Math.max(top, Math.min(f.width, f.height)); } });
@@ -119,8 +207,46 @@
     return a.concat(["-f", "bv*+ba/b", "-S", sort, "--merge-output-format", "mp4"]);
   }
 
+  function startFile() {
+    var dest = $("dlDest").value;
+    try { fs.mkdirSync(dest, { recursive: true }); } catch (e) { ED.setStatus("Can't create " + dest, "err"); return; }
+    var name = info._name, out = pathMod.join(dest, name), n = 1;
+    while (fs.existsSync(out)) { out = pathMod.join(dest, name.replace(/(\.[^.]+)?$/, " (" + (++n) + ")$1")); }
+    var part = out + ".part";
+    show("dlProg", true); show("dlAdd", false); show("dlCancel", true);
+    $("dlBar").style.width = "0"; $("dlProgText").textContent = "Starting…";
+    proc = cp.spawn("curl", ["-L", "-f", "-A", UA, "-#", "-o", part, info._url], { env: ENVX() });
+    proc.stderr.on("data", function (d) {
+      var m = /([\d.]+)%/.exec(String(d).split("\r").pop() || "");
+      if (m) { $("dlBar").style.width = m[1] + "%"; $("dlProgText").textContent = "Downloading " + m[1] + "%"; }
+    });
+    proc.on("close", function (code) {
+      proc = null; show("dlCancel", false);
+      if (code !== 0) { try { fs.unlinkSync(part); } catch (e) {} $("dlProgText").textContent = code === null ? "Cancelled." : "Download failed (the link may need a sign-in)."; ED.setStatus("Download didn't finish", "err"); return; }
+      try { fs.renameSync(part, out); } catch (e) {}
+      lastFile = out;
+      $("dlBar").style.width = "100%";
+      $("dlProgText").textContent = "Saved: " + pathMod.basename(out);
+      ED.setStatus("Downloaded " + pathMod.basename(out), "ok");
+      var kind = /\.(mp4|mov|m4v|webm|mkv)$/i.test(out) ? "v" : /\.(mp3|wav|m4a|aac|aif+|flac|ogg)$/i.test(out) ? "a" : /\.(png|jpe?g|gif|webp|tiff?|psd)$/i.test(out) ? "i" : "";
+      if (kind) {
+        var asset = { path: out, name: pathMod.basename(out), cat: "Downloads", type: kind };
+        $("dlAdd").onclick = function () { ED.libAdd(asset); };
+        show("dlAdd", true);
+        if ($("dlAutoAdd").checked) { ED.libAdd(asset); }
+      } else {
+        $("dlAdd").querySelector("span").textContent = "Show in Finder";
+        $("dlAdd").onclick = function () { EDP.open(pathMod.dirname(out)); };
+        show("dlAdd", true);
+      }
+      if (ED.libRescan) { ED.libRescan(true); }
+    });
+  }
+
   function start(q) {
     if (!info || proc) { return; }
+    if (q === "file") { startFile(); return; }
+    $("dlAdd").querySelector("span").textContent = "Add to timeline";
     var bin = ytdlp();
     if (!bin) { show("dlMissing", true); return; }
     var dest = $("dlDest").value;

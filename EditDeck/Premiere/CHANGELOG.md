@@ -2,6 +2,18 @@
 
 Newest first. The section for a version becomes its GitHub Release notes, so keep the `## X.Y.Z` heading format.
 
+## 1.9.0
+- **Edit Deck Browser:** a second panel (Window › Extensions › Edit Deck Browser) you can dock anywhere, e.g. on the left like the Project panel. Finder-style list and icon views with video thumbnails, pinned folders in a sidebar (pin button, right-click, or drop a folder on the sidebar), drives, the open project's folder, Space for a quick preview, drag files (several at once) to the timeline or Project panel, double-click to add at the playhead, right-click to import into a bin.
+- **Premiere look:** Edit Deck now uses Premiere's own greys with a blue accent (no orange), flat tabs, no animations, and follows Window › Appearance brightness.
+- **Timeline format:** one click sets the open sequence to 9:16, 4:5, 1:1, 16:9, 4:3, 3:4, 2:3, 1.91:1, 21:9, 2.39:1, 2:1 or DCI 4K (1080, 720 or 4K), at any frame rate, or a custom size.
+- **Adjustment layer:** one click adds one over the selected clips (or In→Out, or 5 s at the playhead) on a free track, sized to the frame.
+- **Mono:** tick Mono in Library and sounds go onto the timeline as mono (a mono copy is made once and reused).
+- **Get › any link:** YouTube, Instagram, TikTok, X and ~1,800 video sites, Spotify songs (saved as MP3 from the matching YouTube upload), Google Drive and Dropbox shares, and any direct file (PDF, images, zip…).
+- **Projects:** folders you drop into a project (clients, shoots) go into 01 Footage; a "B Roll" or "music" folder becomes the matching standard folder; every folder in Bin gets the standard folders automatically; new files sync into bins on their own while the project is open. Previews, auto-saves and proxies stay in Premiere's default places.
+- **Text:** 7 more styles in the same card look (Dark card, Tip, Quote, Big number, Lower third, Checklist) and **Caption style**, which draws your text in any of the 327 caption designs.
+- **Auto captions:** fixed "Hindi / Hinglish" giving no words with the turbo model; it now writes Hindi speech in Roman letters ("main 9 out of 10 bolungi…").
+- **LUTs:** after installing a LUT the status keeps the "restart Premiere once" note (Premiere reads new LUTs only at launch).
+
 ## 1.8.1
 - **Text › Look:** **Bold** (Poppins, the original reel look: caps title pill, plain number badge, bold names) or **Elegant** (Playfair Display). Bold is the default.
 - Text and other overlays no longer land on a hidden video track (eye off).

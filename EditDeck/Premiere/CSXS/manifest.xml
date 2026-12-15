@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="10.0" ExtensionBundleId="com.editdeck.panel" ExtensionBundleVersion="1.8.1" ExtensionBundleName="Edit Deck">
+<ExtensionManifest Version="10.0" ExtensionBundleId="com.editdeck.panel" ExtensionBundleVersion="1.9.0" ExtensionBundleName="Edit Deck">
   <ExtensionList>
-    <Extension Id="com.editdeck.panel.main" Version="1.8.1"/>
+    <Extension Id="com.editdeck.panel.main" Version="1.9.0"/>
+    <Extension Id="com.editdeck.panel.browser" Version="1.9.0"/>
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>
@@ -33,6 +34,31 @@
           <Menu>Edit Deck</Menu>
           <Geometry>
             <Size><Height>560</Height><Width>320</Width></Size>
+            <MinSize><Height>240</Height><Width>240</Width></MinSize>
+            <MaxSize><Height>3000</Height><Width>2000</Width></MaxSize>
+          </Geometry>
+          <Icons/>
+        </UI>
+      </DispatchInfo>
+    </Extension>
+    <Extension Id="com.editdeck.panel.browser">
+      <DispatchInfo Host="PPRO">
+        <Resources>
+          <MainPath>./client/browser.html</MainPath>
+          <ScriptPath>./host/index.jsx</ScriptPath>
+          <CEFCommandLine>
+            <Parameter>--enable-nodejs</Parameter>
+            <Parameter>--mixed-context</Parameter>
+          </CEFCommandLine>
+        </Resources>
+        <Lifecycle>
+          <AutoVisible>true</AutoVisible>
+        </Lifecycle>
+        <UI>
+          <Type>Panel</Type>
+          <Menu>Edit Deck Browser</Menu>
+          <Geometry>
+            <Size><Height>520</Height><Width>480</Width></Size>
             <MinSize><Height>240</Height><Width>240</Width></MinSize>
             <MaxSize><Height>3000</Height><Width>2000</Width></MaxSize>
           </Geometry>

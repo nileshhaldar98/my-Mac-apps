@@ -20,7 +20,7 @@ if [ "${1:-}" != "" ]; then
   NEW="$1"
   [[ "$NEW" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version must look like 1.6.0"; exit 1; }
   # only touch the two version attributes, never the <?xml version="1.0"?> line
-  sed -i '' -E "s/ExtensionBundleVersion=\"[0-9.]+\"/ExtensionBundleVersion=\"$NEW\"/; s/(Extension Id=\"com.editdeck.panel.main\" Version=)\"[0-9.]+\"/\1\"$NEW\"/" "$MANIFEST"
+  sed -i '' -E "s/ExtensionBundleVersion=\"[0-9.]+\"/ExtensionBundleVersion=\"$NEW\"/; s/(Extension Id=\"com.editdeck.panel.[a-z]+\" Version=)\"[0-9.]+\"/\1\"$NEW\"/" "$MANIFEST"
 fi
 
 VERSION=$(sed -nE 's/.*ExtensionBundleVersion="([0-9.]+)".*/\1/p' "$MANIFEST" | head -1)

@@ -91,15 +91,15 @@
     ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.font = (9 * dpr) + "px -apple-system,sans-serif";
     ctx.fillText($("rpFast").value + "%", PAD + 2, PAD + 9 * dpr); ctx.fillText($("rpNormal").value + "%", PAD + 2, h / 2 - 3 * dpr); ctx.fillText($("rpSlow").value + "%", PAD + 2, h - PAD - 2);
     /* filled area under the speed curve */
-    ctx.fillStyle = "rgba(255,138,60,.14)"; ctx.beginPath(); ctx.moveTo(PAD, h / 2);
+    ctx.fillStyle = "rgba(55,142,240,.14)"; ctx.beginPath(); ctx.moveTo(PAD, h / 2);
     for (var i = 0; i <= 80; i++) { var pf = toPx([i / 80, evalCurve(curve, i / 80)]); ctx.lineTo(pf[0], pf[1]); }
     ctx.lineTo(w - PAD, h / 2); ctx.closePath(); ctx.fill();
-    var grad = ctx.createLinearGradient(0, 0, w, 0); grad.addColorStop(0, "#ff4d4d"); grad.addColorStop(1, "#ffb43c");
+    var grad = ctx.createLinearGradient(0, 0, w, 0); grad.addColorStop(0, "#2f7fe0"); grad.addColorStop(1, "#7cc0ff");
     ctx.strokeStyle = grad; ctx.lineWidth = 2.2 * dpr; ctx.beginPath();
     for (i = 0; i <= 80; i++) { var p = toPx([i / 80, evalCurve(curve, i / 80)]); if (i) { ctx.lineTo(p[0], p[1]); } else { ctx.moveTo(p[0], p[1]); } }
     ctx.stroke();
     curve.forEach(function (pt, j) {
-      var q = toPx(pt); ctx.fillStyle = j === drag ? "#fff" : "#ffb43c";
+      var q = toPx(pt); ctx.fillStyle = j === drag ? "#fff" : "#5aa9ff";
       ctx.beginPath(); ctx.arc(q[0], q[1], 4.5 * dpr, 0, 7); ctx.fill();
     });
     var lo = 1e9, hi = 0;

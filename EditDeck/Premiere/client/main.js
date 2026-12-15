@@ -26,6 +26,19 @@
     });
   }
 
+  /* match Premiere's own panel brightness (Window › Appearance), and follow it when it changes */
+  function skin() {
+    try {
+      var env = JSON.parse(cep.getHostEnvironment()), c = env.appSkinInfo.panelBackgroundColor.color;
+      var v = Math.round((c.red + c.green + c.blue) / 3), sh = function (d) { var x = Math.max(0, Math.min(255, v + d)); return "rgb(" + x + "," + x + "," + x + ")"; };
+      var r = document.documentElement.style;
+      r.setProperty("--bg", sh(-6)); r.setProperty("--surface", sh(2)); r.setProperty("--surface-2", sh(11)); r.setProperty("--surface-3", sh(21));
+      r.setProperty("--line", sh(16)); r.setProperty("--line-2", sh(33));
+      if (v > 140) { r.setProperty("--text", "#1b1b1b"); r.setProperty("--dim", "#555"); r.setProperty("--faint", "#888"); }
+    } catch (e) {}
+  }
+  if (cep) { skin(); try { cep.addEventListener("com.adobe.csxs.events.ThemeColorChanged", skin); } catch (e) {} }
+
   /* tabs */
   var tabs = document.querySelectorAll("nav button");
   function showTab(name) {
@@ -35,6 +48,27 @@
   }
   tabs.forEach(function (b) { b.onclick = function () { showTab(b.dataset.tab); }; });
   try { if (localStorage.getItem("ed.tab")) { showTab(localStorage.getItem("ed.tab")); } } catch (e) {}
+
+  /* adjustment layer: the template ships in host/templates */
+  function extDir() {
+    try { var p = decodeURI(cep.getSystemPath("extension")); return p.replace(/^file:\/{2}/, "").replace(/^\/([A-Za-z]:)/, "$1"); } catch (e) { return ""; }
+  }
+  if ($("adjAdd")) { $("adjAdd").onclick = function () { run("adjAdd", extDir() + "/host/templates/Adjustment Layer.prproj"); }; }
+
+  /* timeline format presets: size + frame rate in one click */
+  if ($("fmtBtns")) {
+    try { if (localStorage.getItem("ed.fmtFps")) { $("fmtFps").value = localStorage.getItem("ed.fmtFps"); } } catch (e) {}
+    $("fmtFps").onchange = function () { try { localStorage.setItem("ed.fmtFps", $("fmtFps").value); } catch (e) {} };
+    $("fmtBtns").onclick = function (ev) {
+      var b = ev.target.closest("button");
+      if (b) { run("seqFormat", [b.dataset.w, b.dataset.h, $("fmtFps").value].join("|")); }
+    };
+    $("fmtCustom").onclick = function () {
+      var w = Math.round(+$("fmtW").value), h = Math.round(+$("fmtH").value);
+      if (!(w >= 16 && h >= 16)) { setStatus("Type a width and height.", "err"); return; }
+      run("seqFormat", [w + (w % 2), h + (h % 2), $("fmtFps").value].join("|"));
+    };
+  }
 
   /* generic action buttons */
   document.querySelectorAll("[data-fn]").forEach(function (b) {

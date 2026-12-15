@@ -4,7 +4,7 @@ A dockable panel for **Adobe Premiere Pro on macOS and Windows** (Windows build 
 one-click edit tools, auto captions with 320+ styles, styled text (titles, pills, product cards), 91 Deck FX effects, an asset
 library that installs itself, a link downloader, and folder-based projects.
 
-- **Version:** see `CSXS/manifest.xml` (current: 1.8.1) · what changed: [CHANGELOG.md](CHANGELOG.md)
+- **Version:** see `CSXS/manifest.xml` (current: 1.9.0) · what changed: [CHANGELOG.md](CHANGELOG.md)
 - **Download:** the latest DMG is on the repo's **Releases** page (built automatically, see [Releases](#releases-automatic)). Every version you build on this Mac is also kept in `releases/`.
 - **Install details & troubleshooting:** [INSTALL.md](INSTALL.md) (Mac) · [INSTALL-Windows.md](INSTALL-Windows.md) (Windows)
 
@@ -42,7 +42,7 @@ library that installs itself, a link downloader, and folder-based projects.
 
 ## Using Edit Deck
 
-The panel has seven tabs. Every button shows its result in the status bar at the bottom.
+The panel has seven tabs. A second panel, **Edit Deck Browser** (Window › Extensions), is a Finder-style file browser you can dock next to the Project panel. Every button shows its result in the status bar at the bottom.
 **⌘K** opens Quick search for any action, sound, effect or preset.
 
 ### Edit

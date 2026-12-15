@@ -83,7 +83,7 @@
       try { fs.copyFileSync(a.path, pathMod.join(LUT_DIR, pathMod.basename(a.path))); lutNameSet()[lutKey(a)] = 1; n++; } catch (e) {}
     });
     ED.setStatus(n ? "Installed " + n + " LUT(s) — Lumetri › Creative › Look (restart Premiere once)" : "Already installed in Lumetri", "ok");
-    if (cb) { cb(); }
+    if (cb) { cb(n); }
   }
   var frameCache = { t: 0, path: "" };
   function lutPreview(a, media) {
@@ -530,10 +530,11 @@
     if (a.type === "v") { stopMedia(); }
     var done = function () { remember(a); };
     if (a.type === "l") {
-      installLuts([a], function () {
+      installLuts([a], function (fresh) {
         ED.run("videoEffect", "Lumetri Color", null, function () {
           done();
-          ED.setStatus("Lumetri Color added — choose \"" + a.name + "\" in Creative › Look (or Basic › Input LUT)", "ok");
+          ED.setStatus(fresh ? "LUT installed + Lumetri added. Restart Premiere once, then pick \"" + a.name + "\" in Lumetri › Creative › Look"
+            : "Lumetri Color added — pick \"" + a.name + "\" in Creative › Look (or Basic › Input LUT)", "ok");
         });
       });
       return;
@@ -550,7 +551,26 @@
       ED.run("applyPreset", json, null, done);
     }
     else if (a.type === "t") { ED.run("placeMogrt", a.path, null, done); }
+    else if (a.type === "a" && $("libMono") && $("libMono").checked) {
+      toMono(a.path, function (p) { ED.run("placeAsset", [p, a.cat, a.type, $("libTrack").value].join("|"), null, done); });
+    }
     else { ED.run("placeAsset", [a.path, a.cat, a.type, $("libTrack").value].join("|"), null, done); }
+  }
+
+  /* Mono: Premiere's script API can't change a clip's channel format, so make a mono copy (once, cached) and place that */
+  var MONO_DIR = pathMod.join(window.EDP.confDir, "Mono");
+  function toMono(src, cb) {
+    if (!FFMPEG) { ED.setStatus("Mono needs ffmpeg: " + window.EDP.installHint("ffmpeg"), "err"); cb(src); return; }
+    var st; try { st = fs.statSync(src); } catch (e) { cb(src); return; }
+    var key = req("crypto").createHash("md5").update(src + "|" + st.size + "|" + st.mtimeMs).digest("hex").slice(0, 10);
+    var out = pathMod.join(MONO_DIR, pathMod.basename(src).replace(/\.[^.]+$/, "") + " (mono " + key + ").wav");
+    if (fs.existsSync(out)) { cb(out); return; }
+    try { fs.mkdirSync(MONO_DIR, { recursive: true }); } catch (e) {}
+    ED.setStatus("Making a mono copy…");
+    cpx.execFile(FFMPEG, ["-v", "error", "-y", "-i", src, "-vn", "-ac", "1", "-c:a", "pcm_s24le", out], function (err) {
+      if (err) { ED.setStatus("Couldn't make a mono copy — placing the original.", "err"); cb(src); return; }
+      cb(out);
+    });
   }
 
   /* ---------- mouse + keyboard ---------- */
@@ -746,6 +766,11 @@
   ED.libRoots = function () { return roots.slice(); };
   ED.libItems = function () { return assets; };
   ED.libAdd = add;
+  ED.toMono = toMono;
+  if ($("libMono")) {
+    try { $("libMono").checked = localStorage.getItem("ed.libMono") === "1"; } catch (e) {}
+    $("libMono").onchange = function () { try { localStorage.setItem("ed.libMono", $("libMono").checked ? "1" : "0"); } catch (e) {} };
+  }
   ED.libRescan = function (quiet) { rescan(quiet); };
 
   renderRoots();

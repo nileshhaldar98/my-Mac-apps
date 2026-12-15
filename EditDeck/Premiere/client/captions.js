@@ -323,7 +323,8 @@
     var a0 = I.a + lead / 16000;
     try { fs.unlinkSync(base + ".json"); } catch (e) {}
     var lang = $("capLang").value, args = ["-m", modelPath($("capModel").value), "-f", wav, "-oj", "-of", base, "-ml", "1", "-sow", "-t", String(Math.max(4, os.cpus().length)), "-pp"];
-    if (lang === "hi-en") { args.push("-l", "hi", "-tr"); } else { args.push("-l", lang); }
+    /* Hinglish: transcribe Hindi, then write it in Roman letters (the turbo model can't translate, so -tr gave nothing) */
+    if (lang === "hi-en") { args.push("-l", "hi"); } else { args.push("-l", lang); }
     var dur = I.b - I.a;
     ED.setStatus("Listening… (" + Math.round(dur) + " s of audio)");
     var p = cp.spawn(WH, args), err = "";
@@ -342,6 +343,7 @@
         if (s.text[0] !== " " && out.length && out[out.length - 1].t1 >= a - 0.05) { out[out.length - 1].w += t; out[out.length - 1].t1 = b; return; }
         out.push({ w: t, t0: a, t1: b });
       });
+      if (lang === "hi-en" && window.EDHinglish) { out.forEach(function (o) { o.w = window.EDHinglish(o.w); }); }
       /* emphasis guess: numbers, money, long words */
       out.forEach(function (w) { var k = w.w.replace(/[^\w₹$%]/g, ""); w.hl = /\d|₹|\$|%/.test(k) || k.length >= 8; });
       words = out; saveWords();

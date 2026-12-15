@@ -5,14 +5,15 @@
 <title>Edit Deck</title>
 <style>
   :root {
-    --bg: #0f0d0c; --surface: #181514; --surface-2: #211d1b; --surface-3: #2b2623;
-    --line: rgba(255,255,255,.07); --line-2: rgba(255,255,255,.12);
-    --text: #ffffff; --dim: #a8a09a; --faint: #6f6762;
-    --a1: #ff8a00; --a2: #ffd60a; --red: #ff3b30; --grad: linear-gradient(120deg, #ff3b30, #ff8a00 55%, #ffd60a);
-    --glow: 0 0 0 3px rgba(255,138,0,.22); --on-grad: #1a0b00;
-    --err: #ff5a4f; --ok: #ffc233;
-    --r: 10px; --r-s: 7px;
-    --c-a: #a78bfa; --c-v: #5aa8ff; --c-i: #f5b84b; --c-t: #f472b6; --c-p: #ff8a00; --c-fx: #6ee7a0; --c-tr: #67e8f9; --c-qa: #fbbf24;
+    /* Premiere Pro dark panel palette (synced to Premiere's own brightness at load) */
+    --bg: #1d1d1d; --surface: #252525; --surface-2: #2e2e2e; --surface-3: #383838;
+    --line: #333333; --line-2: #444444;
+    --text: #e3e3e3; --dim: #a0a0a0; --faint: #6e6e6e;
+    --a1: #378ef0; --a2: #5aa9ff; --red: #e34850; --grad: #2f7fe0;
+    --glow: 0 0 0 1px #378ef0; --on-grad: #ffffff;
+    --err: #ec5b62; --ok: #6ccf8e;
+    --r: 4px; --r-s: 3px;
+    --c-a: #a78bfa; --c-v: #5aa8ff; --c-i: #7fd1c7; --c-t: #f472b6; --c-p: #8fb4ff; --c-fx: #6ee7a0; --c-tr: #67e8f9; --c-qa: #a5b4fc;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -27,10 +28,10 @@
   svg.i { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
   /* header + tabs */
-  header { padding: 10px 10px 0; background: linear-gradient(180deg, #13161c, var(--bg)); }
+  header { padding: 10px 10px 0; background: var(--bg); }
   .brand { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
   .logo { width: 22px; height: 22px; border-radius: 6px; background: var(--grad); display: grid; place-items: center;
-    box-shadow: 0 4px 14px rgba(255,90,40,.32); }
+    box-shadow: 0 4px 14px rgba(0,0,0,.35); }
   .logo svg { width: 14px; height: 14px; stroke: var(--on-grad); stroke-width: 2.2; fill: none; }
   .brand b { font-size: 13px; letter-spacing: .01em; }
   .brand b span { background: var(--grad); -webkit-background-clip: text; color: transparent; }
@@ -40,7 +41,7 @@
     letter-spacing: .02em; transition: color .15s, background .15s; min-width: 0; }
   nav button svg.i { width: 16px; height: 16px; }
   nav button:hover { color: var(--text); background: rgba(255,255,255,.04); }
-  nav button.on { color: var(--on-grad); background: var(--grad); box-shadow: 0 4px 14px rgba(255,90,40,.28); }
+  nav button.on { color: var(--on-grad); background: var(--grad); box-shadow: 0 4px 14px rgba(0,0,0,0); }
 
   main { flex: 1; overflow-y: auto; padding: 10px; }
   section.tab { display: none; animation: rise .22s ease; }
@@ -67,7 +68,7 @@
   button.a.tile svg.i { width: 18px; height: 18px; }
   button.a.primary { background: var(--grad); color: var(--on-grad); border-color: transparent; font-weight: 650; }
   button.a.primary svg.i { color: var(--on-grad); }
-  button.a.primary:hover { filter: brightness(1.08); box-shadow: 0 4px 16px rgba(255,90,40,.32); }
+  button.a.primary:hover { filter: brightness(1.08); box-shadow: 0 4px 16px rgba(0,0,0,.35); }
   button.a.icon { padding: 7px 9px; }
   button.a.ghost { background: transparent; }
 
@@ -89,7 +90,7 @@
   .chip { display: inline-flex; align-items: center; background: var(--surface-2); border: 1px solid var(--line); color: var(--text);
     border-radius: 20px; padding: 4px 4px 4px 10px; cursor: pointer; font-size: 11.5px; transition: all .12s; }
   .chip:hover { border-color: var(--a1); }
-  .chip.on { background: rgba(255,138,0,.16); border-color: var(--a1); color: var(--a1); }
+  .chip.on { background: rgba(55,142,240,.16); border-color: var(--a1); color: var(--a1); }
   .chip i { font-style: normal; color: var(--faint); padding: 0 5px; margin-left: 3px; border-radius: 8px; }
   .chip i:hover { color: var(--err); }
   #libCats { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; margin-bottom: 2px; }
@@ -128,17 +129,17 @@
   #libPreview .hint { margin: 5px 0 0; }
   #libList { position: relative; flex: 1; min-height: 120px; border: 1px solid var(--line); border-radius: var(--r); overflow-y: auto;
     background: var(--surface); outline: none; contain: strict; }
-  #libList:focus { border-color: rgba(255,138,0,.45); }
+  #libList:focus { border-color: rgba(55,142,240,.45); }
   #libSpacer { position: relative; width: 100%; }
   .li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--line); cursor: pointer; }
   #libList .li { position: absolute; left: 0; right: 0; height: 34px; padding: 0 8px; }
   .li:hover { background: var(--surface-2); }
-  .li.sel { background: rgba(255,138,0,.13); box-shadow: inset 2px 0 0 var(--a1); }
+  .li.sel { background: rgba(55,142,240,.13); box-shadow: inset 2px 0 0 var(--a1); }
   .li.playing .ty { box-shadow: 0 0 0 1.5px var(--a1); }
   .li[draggable=true] { cursor: grab; }
   .li .ty { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; flex: none; font-size: 11px; font-weight: 700;
     background: rgba(255,255,255,.05); color: var(--dim); }
-  .li.dir .ty { background: rgba(255,214,10,.12); color: var(--a2); }
+  .li.dir .ty { background: rgba(90,169,255,.12); color: var(--a2); }
   .li.dir .nm b { font-weight: 650; }
   .li .cnt { flex: none; color: var(--faint); font-size: 10.5px; }
   .li .chev { flex: none; color: var(--faint); }
@@ -149,20 +150,20 @@
   .t-v { color: var(--c-v) !important; background: rgba(90,168,255,.13) !important; }
   .t-i { color: var(--c-i) !important; background: rgba(245,184,75,.13) !important; }
   .t-t { color: var(--c-t) !important; background: rgba(244,114,182,.13) !important; }
-  .t-p { color: var(--c-p) !important; background: rgba(255,138,0,.14) !important; }
+  .t-p { color: var(--c-p) !important; background: rgba(55,142,240,.14) !important; }
   .t-fx, .t-afx { color: var(--c-fx) !important; background: rgba(110,231,160,.12) !important; }
   .t-tr, .t-atr { color: var(--c-tr) !important; background: rgba(103,232,249,.12) !important; }
   .t-qa { color: var(--c-qa) !important; background: rgba(251,191,36,.13) !important; }
   .t-l { color: #ff6b5b !important; background: rgba(255,59,48,.14) !important; }
   .t-g { color: #ffffff !important; background: rgba(255,255,255,.10) !important; }
-  .t-j { color: #ffd60a !important; background: rgba(255,214,10,.12) !important; }
+  .t-j { color: #5aa9ff !important; background: rgba(90,169,255,.12) !important; }
   .li .nm { flex: 1; min-width: 0; }
   .li .nm b { display: block; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .li .nm small { display: block; color: var(--faint); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -1px; }
   .li .st { color: var(--faint); padding: 2px 4px; flex: none; opacity: 0; }
   .li:hover .st, .li .st.on { opacity: 1; }
   .li .st:hover { color: var(--text); }
-  .li .st.on { color: #fbbf24; }
+  .li .st.on { color: #5aa9ff; }
   .li .add { flex: none; width: 24px; height: 24px; border-radius: 7px; background: var(--surface-3); border: 1px solid var(--line-2);
     color: var(--text); cursor: pointer; font-size: 15px; line-height: 1; opacity: 0; }
   .li:hover .add, .li.sel .add { opacity: 1; }
@@ -188,7 +189,7 @@
   .cap-st { background: #26303a; border: 1px solid var(--line-2); border-radius: 8px; padding: 0; cursor: pointer; overflow: hidden; color: var(--dim); text-align: left; position: relative; }
   .cap-st canvas { display: block; width: 100%; height: 54px; }
   .cap-st span { display: block; padding: 3px 5px 4px; font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--surface-2); }
-  .cap-st.on { border-color: #ffb43c; box-shadow: 0 0 0 1px #ffb43c; }
+  .cap-st.on { border-color: #378ef0; box-shadow: 0 0 0 1px #378ef0; }
   .cap-st.mix { border-color: #39c3ff; box-shadow: 0 0 0 1px #39c3ff; }
   .cap-mix { align-items: center; }
   .cap-mixn { font-size: 10px; color: #39c3ff; margin: 0 4px; }
@@ -201,10 +202,10 @@
   .tx-pre { background: linear-gradient(160deg,#bdb3a7,#8e8378); border: 1px solid var(--line-2); border-radius: 8px; padding: 0; cursor: pointer; overflow: hidden; }
   .tx-pre canvas { display: block; width: 100%; height: 44px; }
   .tx-pre span { display: block; padding: 3px 5px 4px; font-size: 9.5px; color: var(--dim); background: var(--surface-2); text-align: left; }
-  .tx-pre.on { border-color: #ffb43c; box-shadow: 0 0 0 1px #ffb43c; }
+  .tx-pre.on { border-color: #378ef0; box-shadow: 0 0 0 1px #378ef0; }
   .tx-pals { display: flex; gap: 6px; margin-bottom: 8px; }
   .tx-sw { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; padding: 0; cursor: pointer; }
-  .tx-sw.on { border-color: #ffb43c; }
+  .tx-sw.on { border-color: #378ef0; }
   .tx-form { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 6px; }
   .tx-form label { display: flex; flex-direction: column; gap: 2px; font-size: 10px; color: var(--dim); }
   .tx-form label.wide { grid-column: span 2; }
@@ -221,19 +222,19 @@
   .cap-row.now { background: rgba(255,180,60,.08); }
   .cap-row time { color: var(--faint); font: 10px/1.6 ui-monospace, Menlo, monospace; flex: none; width: 38px; cursor: pointer; }
   .cap-row .tx { flex: 1; outline: none; line-height: 1.5; word-break: break-word; }
-  .cap-row .tx b { color: #ffb43c; font-weight: 700; }
+  .cap-row .tx b { color: #378ef0; font-weight: 700; }
   .cap-row .tx:focus { background: var(--bg); border-radius: 4px; }
   .cap-row button { flex: none; padding: 0 5px; height: 18px; font-size: 10px; }
   .cap-bar { height: 4px; background: var(--surface-3); border-radius: 2px; overflow: hidden; margin-top: 6px; }
-  .cap-bar div { height: 100%; width: 0; background: linear-gradient(90deg,#ff8a3c,#ffb43c); transition: width .15s; }
+  .cap-bar div { height: 100%; width: 0; background: linear-gradient(90deg,#2f7ad6,#378ef0); transition: width .15s; }
   .rp-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 5px; margin-bottom: 8px; }
   .rp-chip { background: var(--bg); border: 1px solid var(--line-2); border-radius: 8px; padding: 4px 3px 3px; color: var(--dim); cursor: pointer; font: 600 9.5px/1.15 inherit; }
   .rp-chip svg { width: 100%; height: 22px; display: block; }
-  .rp-chip svg path { fill: none; stroke: #ffb43c; stroke-width: 2; }
+  .rp-chip svg path { fill: none; stroke: #378ef0; stroke-width: 2; }
   .rp-chip svg .mid { stroke: rgba(255,255,255,.15); stroke-dasharray: 2 2; }
   .rp-chip span { display: block; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rp-chip i { font-style: normal; color: var(--faint); padding: 0 2px; }
-  .rp-chip:hover, .rp-chip.on { border-color: #ff8a3c; color: var(--text, #fff); }
+  .rp-chip:hover, .rp-chip.on { border-color: #2f7ad6; color: var(--text, #fff); }
   #rpCurve { width: 100%; height: 120px; display: block; background: var(--bg); border: 1px solid var(--line-2); border-radius: 8px; cursor: crosshair; }
   .rp-info { display: flex; align-items: center; justify-content: space-between; margin: 3px 0 6px; }
   .rp-info small { color: var(--dim); }
@@ -265,7 +266,7 @@
   #pal[hidden] { display: none; }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
   .pal-box { width: 100%; max-width: 520px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 14px;
-    box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(255,138,0,.10); overflow: hidden; animation: rise .18s ease; }
+    box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(55,142,240,.10); overflow: hidden; animation: rise .18s ease; }
   .pal-box .search { padding: 10px; border-bottom: 1px solid var(--line); }
   .pal-box .search svg.i { left: 20px; }
   .pal-box .search input { font-size: 13px; padding-top: 9px; padding-bottom: 9px; }
@@ -282,7 +283,7 @@
   .pj small { color: #39c3ff; }
   .pj .a { padding: 3px 8px; }
   .pj-tag { font: 600 9px/1 inherit; padding: 3px 5px; border-radius: 5px; background: var(--line-2); color: var(--dim); text-transform: uppercase; }
-  .pj-tag.ext { background: #3a2a10; color: #f3a33c; }
+  .pj-tag.ext { background: #1f3350; color: #8fb4ff; }
   .pj-new { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: #10283a; color: #9fdcff; font-size: 11px; }
   .pj-state.ok { color: #3fae55; } .pj-state.bad { color: #f04f7d; }
   .sheet[hidden] { display: none; }
@@ -298,7 +299,7 @@
   .kb i { font-style: normal; color: var(--faint); cursor: pointer; padding: 0 4px; }
   .kb i:hover { color: var(--err); }
   /* drop zone */
-  #dropZone { position: fixed; inset: 6px; z-index: 70; border: 2px dashed var(--a1); border-radius: 14px; background: rgba(20,12,6,.88);
+  #dropZone { position: fixed; inset: 6px; z-index: 70; border: 2px dashed var(--a1); border-radius: 14px; background: rgba(24,24,24,.92);
     display: flex; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
   #dropZone[hidden] { display: none; }
   #dropZone div { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--dim); font-size: 11.5px; padding: 0 16px; }
@@ -345,6 +346,34 @@
   .seg { display: flex; background: var(--bg); border: 1px solid var(--line-2); border-radius: 9px; padding: 2px; gap: 2px; }
   .seg button { flex: 1; background: none; border: 0; color: var(--dim); padding: 6px 0; border-radius: 7px; cursor: pointer; font: 600 11px/1 inherit; }
   .seg button.on { background: var(--grad); color: var(--on-grad); }
+
+  /* ---- Premiere-style: flat, quiet, quick ---- */
+  body { font-size: 11.5px; }
+  header { padding: 6px 6px 0; border-bottom: 1px solid var(--line); }
+  .brand { margin-bottom: 6px; }
+  .logo { background: var(--a1); box-shadow: none; border-radius: 4px; }
+  .brand b span { background: none; -webkit-background-clip: initial; color: var(--a2); }
+  nav { background: transparent; border: 0; border-radius: 0; padding: 0; gap: 0; }
+  nav button { border-radius: 0; padding: 6px 2px 7px; border-bottom: 2px solid transparent; transition: color .1s; }
+  nav button:hover { background: transparent; }
+  nav button.on { background: transparent; color: var(--text); box-shadow: none; border-bottom-color: var(--a1); }
+  nav button.on svg.i { color: var(--a2); }
+  main { padding: 8px; }
+  section.tab { animation: none; }
+  .card { border-radius: var(--r); padding: 9px; background: var(--surface); }
+  .card > h3, h3 { color: #bdbdbd; }
+  h3 svg.i, button.a svg.i { color: var(--a2); }
+  button.a { border-radius: var(--r-s); background: var(--surface-2); border-color: var(--line-2); transition: background .08s, border-color .08s; }
+  button.a:hover { background: var(--surface-3); border-color: #555; }
+  button.a:active { transform: none; background: #424242; }
+  button.a.primary { background: var(--a1); color: #fff; border-color: var(--a1); font-weight: 600; }
+  button.a.primary:hover { filter: none; background: #4a9bf5; box-shadow: none; }
+  button.a.primary svg.i { color: #fff; }
+  button.a:disabled { opacity: .45; cursor: default; }
+  input, select, textarea { background: #1a1a1a; border-color: var(--line-2); border-radius: var(--r-s); }
+  .chip { border-radius: 3px; }
+  .sw:hover { transform: none; }
+  ::-webkit-scrollbar-thumb { background: #4a4a4a; border-radius: 4px; }
 </style>
 </head>
 <body>
@@ -487,6 +516,35 @@
     </div>
 
     <div class="card">
+      <h3><svg class="i"><use href="#i-video"/></svg>Timeline format</h3>
+      <div class="grid two" id="fmtBtns">
+        <button class="a" data-w="1080" data-h="1920"><span>9:16 · Reel 1080</span></button>
+        <button class="a" data-w="2160" data-h="3840"><span>9:16 · Reel 4K</span></button>
+        <button class="a" data-w="1080" data-h="1350"><span>4:5 · Feed</span></button>
+        <button class="a" data-w="1080" data-h="1080"><span>1:1 · Square</span></button>
+        <button class="a" data-w="1920" data-h="1080"><span>16:9 · YouTube 1080</span></button>
+        <button class="a" data-w="3840" data-h="2160"><span>16:9 · YouTube 4K</span></button>
+        <button class="a" data-w="720" data-h="1280"><span>9:16 · 720</span></button>
+        <button class="a" data-w="1280" data-h="720"><span>16:9 · 720</span></button>
+        <button class="a" data-w="2160" data-h="2700"><span>4:5 · 4K</span></button>
+        <button class="a" data-w="2160" data-h="2160"><span>1:1 · 4K</span></button>
+        <button class="a" data-w="1080" data-h="1440"><span>3:4 · Portrait</span></button>
+        <button class="a" data-w="1440" data-h="1080"><span>4:3 · Classic</span></button>
+        <button class="a" data-w="1080" data-h="1620"><span>2:3 · Pin</span></button>
+        <button class="a" data-w="1080" data-h="566"><span>1.91:1 · IG landscape</span></button>
+        <button class="a" data-w="2560" data-h="1080"><span>21:9 · Ultrawide</span></button>
+        <button class="a" data-w="1920" data-h="804"><span>2.39:1 · Cinema</span></button>
+        <button class="a" data-w="4096" data-h="2160"><span>DCI 4K · 17:9</span></button>
+        <button class="a" data-w="1920" data-h="960"><span>2:1 · Univisium</span></button>
+      </div>
+      <div class="row" style="margin-top:6px"><small style="flex:none">Custom</small>
+        <input type="number" id="fmtW" placeholder="W" min="16" style="width:70px"><small>×</small><input type="number" id="fmtH" placeholder="H" min="16" style="width:70px">
+        <button class="a" id="fmtCustom"><span>Set</span></button></div>
+      <div class="row" style="margin-top:6px"><small style="flex:none">Frame rate</small>
+        <select id="fmtFps" style="flex:1"><option value="keep">Keep current</option><option>23.976</option><option>24</option><option>25</option><option value="29.97">29.97</option><option selected>30</option><option>50</option><option value="59.94">59.94</option><option>60</option></select></div>
+      <p class="hint">One click sets the open timeline's size and frame rate. Clips stay where they are; use Fit to frame if one needs resizing.</p>
+    </div>
+    <div class="card">
       <h3><svg class="i"><use href="#i-video"/></svg>Clip</h3>
       <div class="grid three">
         <button class="a" data-fn="speed" data-arg="50"><svg class="i"><use href="#i-prev"/></svg><span>Speed 50%</span></button>
@@ -499,6 +557,7 @@
         <button class="a" data-fn="duplicateUp"><svg class="i"><use href="#i-stack"/></svg><span>Duplicate up</span></button>
         <button class="a" data-fn="removeEffects"><svg class="i"><use href="#i-trash"/></svg><span>Remove effects</span></button>
       </div>
+      <button class="a primary" id="adjAdd" style="width:100%;margin-top:6px" title="Covers the selected clips, else In→Out, else 5 s from the playhead"><svg class="i"><use href="#i-stack"/></svg><span>Add adjustment layer</span></button>
     </div>
     <div class="card">
       <h3><svg class="i"><use href="#i-ripple"/></svg>Trim &amp; move</h3>
@@ -571,7 +630,7 @@
       </div>
       <div class="row">
         <select id="capLang" style="flex:1" title="Spoken language">
-          <option value="auto">Language: auto</option><option value="en">English</option><option value="hi">Hindi (देवनागरी)</option><option value="hi-en">Hindi / Hinglish → English text</option>
+          <option value="auto">Language: auto</option><option value="en">English</option><option value="hi">Hindi (देवनागरी)</option><option value="hi-en">Hindi / Hinglish (Roman letters)</option>
           <option value="bn">Bengali</option><option value="mr">Marathi</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="ur">Urdu</option><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option><option value="pt">Portuguese</option><option value="ar">Arabic</option><option value="ja">Japanese</option><option value="ko">Korean</option><option value="zh">Chinese</option>
         </select>
         <select id="capModel" style="width:118px" title="Speech model"><option value="large-v3-turbo-q5_0">Best (Turbo)</option><option value="small">Good (Small)</option><option value="base.en">Fast (English)</option></select>
@@ -649,6 +708,7 @@
       <div class="tx-form">
         <label class="wide">Text<textarea id="txText" rows="2" placeholder="Your text (new line = second line)"></textarea></label>
         <div class="row wide" id="txSubRow" style="grid-column:span 2;margin:0"><input type="text" id="txSub" placeholder="Brand line, e.g. BIODERMA"><input type="text" id="txNum" placeholder="#" style="width:44px;flex:none"><button class="a ghost" id="txNext" title="Next number">+1</button></div>
+        <label class="wide" id="txCapRow" style="grid-column:span 2" hidden>Caption style<select id="txCap"></select></label>
         <label>Size<input type="range" id="txSize" min="0.5" max="1.8" step="0.02"></label>
         <label>Position<input type="range" id="txY" min="0.05" max="0.95" step="0.01"></label>
         <label>Seconds<input type="number" id="txDur" min="0.2" max="60" step="0.1"></label>
@@ -719,6 +779,7 @@
       <div class="search"><svg class="i"><use href="#i-search"/></svg>
         <input type="text" id="libSearch" placeholder="Search everything…" autocomplete="off"></div>
       <select id="libTrack" title="Where to place"><option value="auto">Auto</option></select>
+      <label class="check" style="margin:0;flex:none" title="Sounds go onto the timeline as mono"><input type="checkbox" id="libMono"> Mono</label>
       <button class="a icon" id="libSettingsBtn" title="Library folders"><svg class="i"><use href="#i-gear"/></svg></button>
     </div>
     <div id="libSettings" class="box" hidden>
@@ -763,7 +824,7 @@
     <div class="card">
       <h3><svg class="i"><use href="#i-link"/></svg>Download from a link</h3>
       <div class="row" style="margin:0">
-        <input type="text" id="dlUrl" placeholder="Paste a YouTube or Instagram link">
+        <input type="text" id="dlUrl" placeholder="Paste any link — YouTube, Instagram, Spotify, Drive, a PDF…">
         <button class="a primary" id="dlCheck"><span>Check</span></button>
       </div>
     </div>
@@ -779,6 +840,7 @@
       </div>
       <h3 style="margin-top:12px">What do you want?</h3>
       <div class="grid two" id="dlChoices">
+        <button class="a primary" data-q="file" id="dlFile" hidden><svg class="i"><use href="#i-dl"/></svg><span>Download file</span></button>
         <button class="a primary" data-q="best" id="dlBest"><svg class="i"><use href="#i-video"/></svg><span>Video · Best</span></button>
         <button class="a" data-q="2160" id="dl4k" hidden><svg class="i"><use href="#i-video"/></svg><span>Video · 4K</span></button>
         <button class="a" data-q="1440" id="dl1440" hidden><svg class="i"><use href="#i-video"/></svg><span>Video · 1440p</span></button>
@@ -800,7 +862,7 @@
         <button class="a primary" id="dlAdd" hidden><svg class="i"><use href="#i-plus"/></svg><span>Add to timeline</span></button>
       </div>
     </div>
-    <p class="hint">Files save into your library, so they also show up in Library. Only download videos you own or have permission to use.</p>
+    <p class="hint">Video sites (YouTube, Instagram, TikTok, X, Vimeo and ~1,800 more), Spotify songs (saved as MP3 from the matching YouTube upload), Google Drive / Dropbox shares and any direct file link (PDF, images, zip…). Files save into your library. Only download what you own or have permission to use.</p>
   </section>
 
   <!-- ORGANIZE -->
@@ -1043,6 +1105,7 @@
 <script src="beats.js"></script>
 <script src="speedramp.js"></script>
 <script src="capcore.js"></script>
+<script src="hinglish.js"></script>
 <script src="captions.js"></script>
 <script src="text.js"></script>
 </body>

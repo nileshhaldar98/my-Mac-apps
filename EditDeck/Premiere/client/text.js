@@ -30,7 +30,14 @@
     { id: "card", name: "Numbered card", y: 0.82, text: "Pigmentbio Sensitive Areas", sub: "BIODERMA", num: "1", hint: "Number badge, brand line and name" },
     { id: "label", name: "Label card", y: 0.82, text: "Dépiwhite Antiblemish Cream", sub: "ACM", hint: "Brand line and name, no number" },
     { id: "serif", name: "Serif", y: 0.5, text: "Consistency is key", hint: "Elegant serif with a soft shadow" },
-    { id: "tracked", name: "Tracked caps", y: 0.9, text: "Dermatologist approved", hint: "Small spaced capitals on a pill" }
+    { id: "tracked", name: "Tracked caps", y: 0.9, text: "Dermatologist approved", hint: "Small spaced capitals on a pill" },
+    { id: "darkcard", name: "Dark card", y: 0.82, text: "Nigrifix Underarm Roll-On", sub: "FIXDERMA", num: "3", hint: "Numbered card, dark version" },
+    { id: "tip", name: "Tip", y: 0.8, text: "Patch test before using", sub: "TIP", hint: "Small label badge and a line" },
+    { id: "quote", name: "Quote", y: 0.5, text: "Consistency beats intensity.", sub: "Dr. Pallavi", hint: "Quote card with an author line" },
+    { id: "bignum", name: "Big number", y: 0.42, text: "products that work", num: "5", hint: "Huge number with a label" },
+    { id: "lower", name: "Lower third", y: 0.78, text: "Dr. Pallavi Sharma", sub: "Dermatologist", hint: "Name and role, left side" },
+    { id: "check", name: "Checklist", y: 0.6, text: "Gentle on skin\nFades dark spots\nNo white cast", hint: "One tick per line" },
+    { id: "cap", name: "Caption style", y: 0.78, text: "use any caption design", hint: "Any of the caption styles, as still text" }
   ];
   function preset(id) { for (var i = 0; i < PRESETS.length; i++) { if (PRESETS[i].id === id) { return PRESETS[i]; } } return PRESETS[0]; }
 
@@ -51,6 +58,20 @@
   /* look: "bold" = Poppins (the original reel look), "elegant" = Playfair Display */
   function bold(o) { return o.look !== "elegant"; }
   function main(o) { var b = bold(o) ? BOLD : SERIF; return o.font ? '"' + o.font + '", ' + b : b; }
+
+  /* any caption style from the Captions tab, drawn as still text (no word highlighted) */
+  function capStyle(ctx, W, H, o) {
+    var C = window.EDCap;
+    if (!C) { return; }
+    var st = null;
+    for (var i = 0; i < C.styles.length; i++) { if (C.styles[i].id === o.cap) { st = C.styles[i]; } }
+    st = Object.assign({}, st || C.styles[0]);
+    st.y = o.y; st.size = (st.size || 0.06) * (o.size || 1); st.inA = "none"; st.dur = 0;
+    st.words = 99; st.chars = Math.max(st.chars || 20, 40);
+    var words = String(o.text || "").split(/\s+/).filter(Boolean).map(function (w) { return { w: w, t0: 1e5, t1: 1e5 + 1 }; });
+    if (!words.length) { return; }
+    try { C.draw(ctx, W, H, [{ t0: 0, t1: 1e6, words: words }], 5, st); } catch (e) {}
+  }
 
   /* o: settings, W/H: frame size. Draws centred at (W/2, H*o.y). */
   function draw(ctx, W, H, o) {
@@ -82,6 +103,59 @@
       pillBlock(function (px) { return "italic " + (bold(o) ? 700 : 600) + " " + px + "px " + serif(o); }, 112, 0, P.light, P.dark, 64, 14, 40, true);
     } else if (o.preset === "tracked") {
       pillBlock(function (px) { return "500 " + px + "px " + SANS; }, 40, 0.22, P.dark, P.light, 56, 20, 30, false, true);
+    } else if (o.preset === "cap") {
+      capStyle(ctx, W, H, o);
+    } else if (o.preset === "bignum") {
+      var nn = String(o.num || "1"), npx = 330 * u;
+      setFont(ctx, "800 " + npx + "px " + main(o), -0.02, npx);
+      shadow(ctx, u, true); ctx.fillStyle = P.light; ctx.fillText(nn, cx, cy - npx * 0.18); shadow(ctx, u, false);
+      var save = o.y; o = Object.assign({}, o); cy = cy + npx * 0.42;
+      pillBlock(function (px) { return "700 " + px + "px " + main(o); }, 60, 0.02, P.dark, P.light, 50, 18, 34, false, true);
+      o.y = save;
+    } else if (o.preset === "lower") {
+      var nm = lines.join(" "), role = String(o.sub || ""), lx = W * 0.06, npx2 = 64 * u, rpx = 34 * u;
+      for (k = 0; k < 12; k++) { setFont(ctx, "700 " + npx2 + "px " + main(o), 0, npx2); if (ctx.measureText(nm).width + 60 * u <= W * 0.86) { break; } npx2 *= 0.93; rpx *= 0.93; }
+      var nw2 = ctx.measureText(nm).width + 56 * u, nh = npx2 * 1.5;
+      setFont(ctx, "600 " + rpx + "px " + SANS, 0.18, rpx); var rw = role ? ctx.measureText(role.toUpperCase()).width + 48 * u : 0, rh = rpx * 1.8;
+      ctx.textAlign = "left";
+      shadow(ctx, u, true); ctx.fillStyle = P.dark; rr(ctx, lx, cy - nh, nw2, nh, 18 * u); ctx.fill();
+      if (role) { ctx.fillStyle = P.light; rr(ctx, lx, cy + 8 * u, rw, rh, 14 * u); ctx.fill(); }
+      shadow(ctx, u, false);
+      ctx.fillStyle = P.light; ctx.fillRect(lx, cy - nh, 10 * u, nh);
+      setFont(ctx, "700 " + npx2 + "px " + main(o), 0, npx2); ctx.fillStyle = P.light; ctx.fillText(nm, lx + 30 * u, cy - nh / 2 + npx2 * 0.03);
+      if (role) { setFont(ctx, "600 " + rpx + "px " + SANS, 0.18, rpx); ctx.fillStyle = P.dark; ctx.fillText(role.toUpperCase(), lx + 24 * u, cy + 8 * u + rh / 2); }
+    } else if (o.preset === "check") {
+      var cpx = 58 * u, rowH, cwid;
+      for (k = 0; k < 12; k++) {
+        setFont(ctx, "600 " + cpx + "px " + main(o), 0, cpx);
+        cwid = 0; for (i = 0; i < lines.length; i++) { cwid = Math.max(cwid, ctx.measureText(lines[i]).width); }
+        if (cwid + cpx * 2.4 + 120 * u <= maxW) { break; } cpx *= 0.93;
+      }
+      rowH = cpx * 1.7;
+      var bw2 = cwid + cpx * 1.5 + 130 * u, bh2 = rowH * lines.length + 60 * u, bx = cx - bw2 / 2, by = cy - bh2 / 2;
+      shadow(ctx, u, true); ctx.fillStyle = P.light; rr(ctx, bx, by, bw2, bh2, 40 * u); ctx.fill(); shadow(ctx, u, false);
+      ctx.textAlign = "left";
+      for (i = 0; i < lines.length; i++) {
+        var ry = by + 30 * u + rowH * (i + 0.5), r0 = cpx * 0.55, ccx = bx + 50 * u + r0;
+        ctx.fillStyle = P.dark; ctx.beginPath(); ctx.arc(ccx, ry, r0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = P.light; ctx.lineWidth = r0 * 0.28; ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.beginPath(); ctx.moveTo(ccx - r0 * 0.45, ry + r0 * 0.02); ctx.lineTo(ccx - r0 * 0.1, ry + r0 * 0.35); ctx.lineTo(ccx + r0 * 0.48, ry - r0 * 0.32); ctx.stroke();
+        setFont(ctx, "600 " + cpx + "px " + main(o), 0, cpx); ctx.fillStyle = P.ink; ctx.fillText(lines[i], ccx + r0 + 30 * u, ry + cpx * 0.03);
+      }
+    } else if (o.preset === "quote") {
+      var qpx = 66 * u, qlines = lines, qw;
+      for (k = 0; k < 12; k++) {
+        setFont(ctx, "italic 600 " + qpx + "px " + serif(o), 0, qpx);
+        qw = 0; for (i = 0; i < qlines.length; i++) { qw = Math.max(qw, ctx.measureText(qlines[i]).width); }
+        if (qw + 140 * u <= maxW) { break; } qpx *= 0.93;
+      }
+      var au = String(o.sub || ""), apx = qpx * 0.5, qlh = qpx * 1.25;
+      var qbw = qw + 140 * u, qbh = qlh * qlines.length + (au ? apx * 2.2 : 0) + 150 * u, qx = cx - qbw / 2, qy = cy - qbh / 2;
+      shadow(ctx, u, true); ctx.fillStyle = P.light; rr(ctx, qx, qy, qbw, qbh, 40 * u); ctx.fill(); shadow(ctx, u, false);
+      setFont(ctx, "700 " + (150 * u) + "px " + serif(o), 0, 150 * u); ctx.fillStyle = P.accent; ctx.textAlign = "left"; ctx.fillText("\u201C", qx + 40 * u, qy + 70 * u);
+      ctx.textAlign = "center"; setFont(ctx, "italic 600 " + qpx + "px " + serif(o), 0, qpx); ctx.fillStyle = P.ink;
+      for (i = 0; i < qlines.length; i++) { ctx.fillText(qlines[i], cx, qy + 100 * u + qlh * (i + 0.5)); }
+      if (au) { setFont(ctx, "600 " + apx + "px " + SANS, 0.2, apx); ctx.fillStyle = P.accent; ctx.fillText("— " + au.toUpperCase(), cx, qy + 100 * u + qlh * qlines.length + apx * 1.2); }
     } else if (o.preset === "serif") {
       var list = lines, f = fitPx(96 * u, function (px) { return "600 " + px + "px " + serif(o); }, 0, list), lh = f.px * 1.18;
       setFont(ctx, "600 " + f.px + "px " + serif(o), 0, f.px);
@@ -89,30 +163,40 @@
       for (i = 0; i < list.length; i++) { ctx.fillText(list[i], cx, cy - (list.length - 1) * lh / 2 + i * lh); }
     } else {
       /* card / label: [number badge] + brand line + name on a light card */
-      var hasNum = o.preset === "card" && String(o.num || "").length > 0, name = lines.join(" "), sub = String(o.sub || "").toUpperCase();
+      var dark = o.preset === "darkcard", tip = o.preset === "tip";
+      var hasNum = (o.preset === "card" || dark) && String(o.num || "").length > 0, name = lines.join(" "), sub = tip ? "" : String(o.sub || "").toUpperCase();
+      var tipTxt = tip ? String(o.sub || "TIP").toUpperCase() : "";
       var nameF = function (px) { return (bold(o) ? "700 " : "600 ") + px + "px " + main(o); }, subF = function (px) { return bold(o) ? "600 " + px + "px " + BOLD : "500 " + px + "px " + SANS; };
       var namePx = 68 * u, subPx = 30 * u, badge = hasNum ? 128 * u : 0, gap = hasNum ? 36 * u : 0, pad = 30 * u, padR = 62 * u;
+      if (tip) { setFont(ctx, "700 " + (34 * u) + "px " + BOLD, 0.15, 34 * u); badge = ctx.measureText(tipTxt).width + 56 * u; gap = 30 * u; }
       for (k = 0; k < 12; k++) {
         setFont(ctx, nameF(namePx), 0, namePx); var nw = ctx.measureText(name).width;
         setFont(ctx, subF(subPx), 0.3, subPx); var sw = sub ? ctx.measureText(sub).width : 0;
-        var tw = Math.max(nw, sw), cw = (hasNum ? pad : padR) + badge + gap + tw + padR;
+        var tw = Math.max(nw, sw), cw = (hasNum || tip ? pad : padR) + badge + gap + tw + padR;
         if (cw <= maxW) { break; }
         namePx *= 0.93; subPx *= 0.93; badge *= 0.93;
       }
       var textH = namePx * 1.12 + (sub ? subPx * 1.35 : 0), chh = Math.max(badge, textH) + pad * 2;
       var x0 = cx - cw / 2, y0 = cy - chh / 2;
-      shadow(ctx, u, true); ctx.fillStyle = P.light; rr(ctx, x0, y0, cw, chh, 40 * u); ctx.fill(); shadow(ctx, u, false);
-      var tx = x0 + (hasNum ? pad : padR);
+      var bgC = dark ? P.dark : P.light, fgC = dark ? P.light : P.dark;
+      shadow(ctx, u, true); ctx.fillStyle = bgC; rr(ctx, x0, y0, cw, chh, 40 * u); ctx.fill(); shadow(ctx, u, false);
+      var tx = x0 + (hasNum || tip ? pad : padR);
+      if (tip) {
+        var tph = 34 * u * 2;
+        ctx.fillStyle = P.dark; rr(ctx, tx, cy - tph / 2, badge, tph, tph / 2); ctx.fill();
+        setFont(ctx, "700 " + (34 * u) + "px " + BOLD, 0.15, 34 * u); ctx.fillStyle = P.light; ctx.textAlign = "center"; ctx.fillText(tipTxt, tx + badge / 2 + 34 * u * 0.075, cy + 34 * u * 0.03);
+        tx += badge + gap;
+      }
       if (hasNum) {
-        ctx.fillStyle = P.dark; ctx.beginPath(); ctx.arc(tx + badge / 2, cy, badge / 2, 0, Math.PI * 2); ctx.fill();
-        var bp = badge * 0.62; setFont(ctx, (bold(o) ? "700 " : "italic 700 ") + bp + "px " + main(o), 0, bp); ctx.fillStyle = P.light; ctx.textAlign = "center";
+        ctx.fillStyle = fgC; ctx.beginPath(); ctx.arc(tx + badge / 2, cy, badge / 2, 0, Math.PI * 2); ctx.fill();
+        var bp = badge * 0.62; setFont(ctx, (bold(o) ? "700 " : "italic 700 ") + bp + "px " + main(o), 0, bp); ctx.fillStyle = bgC; ctx.textAlign = "center";
         ctx.fillText(String(o.num), tx + badge / 2, cy - bp * 0.04);
         tx += badge + gap;
       }
       ctx.textAlign = "left";
       var ty = cy - textH / 2;
-      if (sub) { setFont(ctx, subF(subPx), 0.3, subPx); ctx.fillStyle = P.accent; ctx.fillText(sub, tx, ty + subPx * 0.6); ty += subPx * 1.35; }
-      setFont(ctx, nameF(namePx), 0, namePx); ctx.fillStyle = P.ink; ctx.fillText(name, tx, ty + namePx * 0.56);
+      if (sub) { setFont(ctx, subF(subPx), 0.3, subPx); ctx.fillStyle = dark ? P.accent2 || P.light : P.accent; ctx.globalAlpha = dark ? 0.75 : 1; ctx.fillText(sub, tx, ty + subPx * 0.6); ctx.globalAlpha = 1; ty += subPx * 1.35; }
+      setFont(ctx, nameF(namePx), 0, namePx); ctx.fillStyle = dark ? P.light : P.ink; ctx.fillText(name, tx, ty + namePx * 0.56);
     }
     ctx.restore();
   }
@@ -120,6 +204,7 @@
   function fontsReady(o, cb) {
     if (!document.fonts || !document.fonts.load) { cb(); return; }
     var fams = [serif(o).split(",")[0], main(o).split(",")[0], '"Montserrat"', '"Poppins"'], loads = [];
+    if (o.preset === "cap" && window.EDCap) { var cs = window.EDCap.styles.filter(function (x) { return x.id === o.cap; })[0]; if (cs && cs.font) { fams.push(String(cs.font).split(",")[0]); } }
     fams.forEach(function (fam) { ["400", "500", "600", "700", "800", "italic 600", "italic 700"].forEach(function (w) { loads.push(document.fonts.load(w + " 40px " + fam).catch(function () {})); }); });
     Promise.all(loads).then(function () { cb(); }, function () { cb(); });
   }
@@ -130,14 +215,18 @@
   /* ---------- UI ---------- */
   function read() {
     state.text = $("txText").value; state.sub = $("txSub").value; state.num = $("txNum").value;
-    state.size = +$("txSize").value; state.y = +$("txY").value; state.dur = Math.max(0.2, +$("txDur").value || 3); state.font = $("txFont").value.trim(); state.look = $("txLook").value;
+    state.size = +$("txSize").value; state.y = +$("txY").value; state.dur = Math.max(0.2, +$("txDur").value || 3); state.font = $("txFont").value.trim(); state.look = $("txLook").value; if ($("txCap").value) { state.cap = $("txCap").value; }
     put("state", state);
   }
   function fill() {
     $("txText").value = state.text || ""; $("txSub").value = state.sub || ""; $("txNum").value = state.num || "";
     $("txSize").value = state.size || 1; $("txY").value = state.y; $("txDur").value = state.dur || 3; $("txFont").value = state.font || ""; $("txLook").value = state.look === "elegant" ? "elegant" : "bold";
-    var p = preset(state.preset), card = p.id === "card" || p.id === "label";
-    $("txSubRow").hidden = !card; $("txNum").hidden = p.id !== "card";
+    var p = preset(state.preset), id = p.id;
+    var SUB = { card: "Brand line, e.g. BIODERMA", label: "Brand line", darkcard: "Brand line", tip: "Badge, e.g. TIP", quote: "Author", lower: "Role, e.g. Dermatologist", bignum: "" };
+    var hasSub = SUB[id] !== undefined, hasNum = id === "card" || id === "darkcard" || id === "bignum";
+    $("txSubRow").hidden = !hasSub && !hasNum; $("txSub").hidden = !SUB[id]; $("txSub").placeholder = SUB[id] || ""; $("txNum").hidden = !hasNum; $("txNext").hidden = !hasNum;
+    $("txCapRow").hidden = id !== "cap";
+    if (id === "cap") { $("txCap").value = state.cap || $("txCap").value; }
     $("txHint").textContent = editNode ? "Editing the selected text. Click Update to redraw it in place." : p.hint + ". Use a new line for two lines.";
     document.querySelectorAll(".tx-pre").forEach(function (b) { b.classList.toggle("on", b.dataset.id === state.preset); });
     document.querySelectorAll(".tx-sw").forEach(function (b) { b.classList.toggle("on", b.dataset.pal === state.palette); });
@@ -156,7 +245,7 @@
       var cv = document.createElement("canvas"); cv.width = 216; cv.height = 96; b.appendChild(cv);
       var sp = document.createElement("span"); sp.textContent = p.name; b.appendChild(sp);
       $("txPresets").appendChild(b);
-      var o = { preset: p.id, palette: state.palette, look: state.look, text: p.text, sub: p.sub || "", num: p.num || "", size: 1, y: 0.5, font: "" };
+      var o = { preset: p.id, palette: state.palette, look: state.look, cap: state.cap || "aec0", text: p.text, sub: p.sub || "", num: p.num || "", size: 1, y: 0.5, font: "" };
       fontsReady(o, function () { var c = cv.getContext("2d"); c.clearRect(0, 0, 216, 96); c.save(); c.scale(216 / 1080, 96 / 480); draw(c, 1080, 480, o); c.restore(); });
     });
     $("txPals").innerHTML = Object.keys(PAL).map(function (k) { return '<button class="tx-sw" data-pal="' + k + '" title="' + k + '" style="background:linear-gradient(135deg,' + PAL[k].dark + ' 50%,' + PAL[k].light + ' 50%)"></button>'; }).join("");
@@ -205,6 +294,15 @@
   }
 
   /* ---------- wiring ---------- */
+  if (window.EDCap && $("txCap")) {
+    var cats = {}, order = [];
+    window.EDCap.styles.forEach(function (x) { if (!cats[x.cat]) { cats[x.cat] = []; order.push(x.cat); } cats[x.cat].push(x); });
+    order.sort(function (a, b) { return a === "Aesthetic" ? -1 : b === "Aesthetic" ? 1 : 0; });
+    $("txCap").innerHTML = order.map(function (c) { return '<optgroup label="' + c + '">' + cats[c].map(function (x) { return '<option value="' + x.id + '">' + x.name.replace(/</g, "&lt;") + "</option>"; }).join("") + "</optgroup>"; }).join("");
+    if (!state.cap) { state.cap = "aec0"; }
+    $("txCap").value = state.cap;
+    $("txCap").onchange = function () { read(); preview(); };
+  }
   thumbs(); refresh();
   $("txPresets").onclick = function (e) {
     var b = e.target.closest(".tx-pre"); if (!b) { return; }

@@ -1737,6 +1737,88 @@ ED.textInfo = function () {
 };
 /* arg: {path, dur, name, replaceNode?} — new clip at the playhead on the first free track above
    what's there (a new top track if none is free), or swap the picture of the text being edited */
+/* one-click adjustment layer: reuse one from the project, else import Edit Deck's template.
+   arg = template .prproj path. Spans the selected clips, else In→Out, else 5 s from the playhead,
+   on the first free track above, scaled to cover the frame. */
+function findAdj(b) {
+    for (var i = 0; i < b.children.numItems; i++) {
+        var c = b.children[i];
+        if (c.type === ProjectItemType.BIN) { var r = findAdj(c); if (r) { return r; } }
+        else { try { if (c.isAdjustmentLayer()) { return c; } } catch (e) {} }
+    }
+    return null;
+}
+ED.adjAdd = function (arg) {
+    var seq = seqOrThrow(), adj = findAdj(app.project.rootItem), i;
+    if (!adj) {
+        var t = new File(arg);
+        if (!t.exists) { throw new Error("Adjustment layer template is missing — reinstall Edit Deck."); }
+        /* the template holds a sequence with the layer in it; importing that sequence brings the layer along */
+        var before = {};
+        for (i = 0; i < app.project.sequences.numSequences; i++) { before[app.project.sequences[i].sequenceID] = 1; }
+        app.project.importSequences(t.fsName, ["94c3d60c-1d3a-479e-af5a-747068a07a9a"]);
+        for (i = app.project.sequences.numSequences - 1; i >= 0; i--) {
+            var q = app.project.sequences[i];
+            if (!before[q.sequenceID] && q.name === "Edit Deck Adjustment") { try { app.project.deleteSequence(q); } catch (ed) {} }
+        }
+        try { app.project.openSequence(seq.sequenceID); } catch (eo) {}
+        seq = app.project.activeSequence;
+        adj = findAdj(app.project.rootItem);
+        if (!adj) { throw new Error("Premiere couldn't import the adjustment layer."); }
+    }
+    var s = -1, e = -1, sel = selection(seq);
+    for (i = 0; i < sel.length; i++) {
+        var a = Number(sel[i].start.ticks), b = Number(sel[i].end.ticks);
+        s = s < 0 ? a : Math.min(s, a); e = Math.max(e, b);
+    }
+    if (s < 0) {
+        var io = null;
+        try { var ip = Number(seq.getInPointAsTime().ticks), op = Number(seq.getOutPointAsTime().ticks); if (op > ip && ip > 0) { io = [ip, op]; } } catch (e0) {}
+        if (io) { s = io[0]; e = io[1]; } else { s = playheadTicks(seq); e = s + 5 * TICKS; }
+    }
+    var v = pickTrack(seq, "v", s, e);
+    if (v < 0) {
+        qeSeq().addTracks(1, seq.videoTracks.numTracks, 0, 1, seq.audioTracks.numTracks, 0, 0);
+        seq = app.project.activeSequence; v = seq.videoTracks.numTracks - 1;
+    }
+    var vt = seq.videoTracks[v];
+    vt.overwriteClip(adj, tm(s));
+    var placed = clipAt(vt, s + TICKS / 1000);
+    if (placed) {
+        placed.end = tm(e);
+        /* cover the frame whatever size the layer was made at */
+        var w = 0, h = 0, md = "";
+        try { md = adj.getProjectMetadata(); var m = /VideoInfo[^>]*>\s*(\d+)\s*x\s*(\d+)/.exec(md); if (m) { w = +m[1]; h = +m[2]; } } catch (e1) {}
+        var st = seq.getSettings(), sc = (w && h) ? Math.ceil(Math.max(st.videoFrameWidth / w, st.videoFrameHeight / h) * 100) : 100;
+        for (var k = 0; k < placed.components.numItems; k++) {
+            var co = placed.components[k];
+            if (co.displayName !== "Motion") { continue; }
+            for (var j = 0; j < co.properties.numItems; j++) { if (co.properties[j].displayName === "Scale") { co.properties[j].setValue(Math.max(100, sc), true); } }
+        }
+    }
+    return "Adjustment layer on V" + (v + 1) + " · " + (Math.round((e - s) / TICKS * 10) / 10) + "s — add effects to it in Effect Controls";
+};
+
+/* arg "W|H|fps" (fps "keep" leaves it) — sets the active sequence's frame size and rate */
+ED.seqFormat = function (arg) {
+    var p = String(arg).split("|"), seq = seqOrThrow(), st = seq.getSettings();
+    st.videoFrameWidth = Number(p[0]); st.videoFrameHeight = Number(p[1]);
+    if (p[2] && p[2] !== "keep") { var ft = new Time(); ft.ticks = frameTicks(p[2]); st.videoFrameRate = ft; }
+    seq.setSettings(st);
+    st = seq.getSettings();
+    return seq.name + " → " + st.videoFrameWidth + "×" + st.videoFrameHeight + " @ " + (Math.round(TICKS / Number(st.videoFrameRate.ticks) * 1000) / 1000) + " fps";
+};
+
+/* Browser panel: import files / folders into a bin named after the folder they came from (folders keep their structure) */
+ED.fbImport = function (arg) {
+    var o = parseJSON(arg) || {}, paths = o.paths || [], files = [], dirs = [], i;
+    for (i = 0; i < paths.length; i++) { if (new Folder(paths[i]).exists && !/\.prproj$/i.test(paths[i])) { dirs.push(paths[i]); } else { files.push(paths[i]); } }
+    var bin = libBin(o.bin || "Browser"), n = 0;
+    if (files.length) { app.project.importFiles(files, true, bin, false); n += files.length; }
+    for (i = 0; i < dirs.length; i++) { app.project.importFiles([dirs[i]], true, bin, false); n++; }
+    return "Imported " + n + " item(s) into the \"" + bin.name + "\" bin";
+};
+
 ED.textPlace = function (arg) {
     var o = parseJSON(arg), seq = seqOrThrow(), i, k;
     if (o.replaceNode) {
@@ -2021,6 +2103,11 @@ function deckScratch(dir) {
 
 function binPath(root, parts) {
     var b = root;
+    /* ["01 Footage", "Mattes"]: an older project may already have "Mattes" at the top — keep using that bin */
+    if (parts.length > 1 && /footage/i.test(parts[0])) {
+        var fb = childBin(root, parts[0]);
+        if (!(fb && childBin(fb, parts[1])) && childBin(root, parts[1])) { parts = parts.slice(1); }
+    }
     for (var i = 0; i < parts.length; i++) {
         var c = childBin(b, parts[i]);
         if (!c) { b.createBin(parts[i]); c = childBin(b, parts[i]); }
@@ -2131,7 +2218,7 @@ ED.deckCreate = function (arg) {
     if (!app.newProject(path)) { throw new Error("Premiere couldn't create the project."); }
     var P = deckProjectAt(path);
     if (!P) { throw new Error("The new project didn't open."); }
-    var sc = normP(app.project.path) === normP(P.path) ? deckScratch(o.dir) : 0;   /* scratch disks apply to the front project */
+    var sc = 0;   /* previews, auto-saves and captures stay in Premiere's default places */
     var n = deckImport(P, o.files || [], o.folders || []);
     var tidy = deckTidy(P, o);
     var seqMsg = deckSequences(P, o);

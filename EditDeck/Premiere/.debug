@@ -3,4 +3,7 @@
   <Extension Id="com.editdeck.panel.main">
     <HostList><Host Name="PPRO" Port="8099"/></HostList>
   </Extension>
+  <Extension Id="com.editdeck.panel.browser">
+    <HostList><Host Name="PPRO" Port="8098"/></HostList>
+  </Extension>
 </ExtensionList>
