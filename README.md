@@ -6,6 +6,7 @@ Small apps for Mac (and some for Windows), all released automatically by GitHub 
 |---|---|---|---|---|
 | **Edit Deck** (Premiere, Resolve, Final Cut) | [`EditDeck/`](EditDeck) | Video-editing panels and scripts | see [EditDeck/README.md](EditDeck/README.md) | `editdeck-v…`, `editdeck-resolve-v…`, `editdeck-fcp-v…` |
 | **Battery Hub** | [`AppleBatteryHub/`](AppleBatteryHub) | Battery levels of your Apple devices in the menu bar | `AppleBatteryHub/VERSION` | `batteryhub-v…` |
+| **EditMouse** | [`EditMouse/`](EditMouse) | Mouse buttons, scroll and gestures → editing shortcuts, per app (menu bar) | `EditMouse/VERSION` | `editmouse-v…` |
 | **CLIPSTACK** | [`CLIPSTACK/`](CLIPSTACK) | Clipboard history (⌘⇧V) | `CLIPSTACK/VERSION` | `clipstack-v…` |
 | **Sweep** | [`Sweep/`](Sweep) | Storage manager and cleaner | `Sweep/VERSION` | `sweep-v…` |
 | **Thock** | [`thock-main/`](thock-main) | Mechanical keyboard sounds in the menu bar | `thock-main/VERSION` | `thock-v…` |

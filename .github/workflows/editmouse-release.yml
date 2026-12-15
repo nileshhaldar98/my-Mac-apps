@@ -1,0 +1,61 @@
+# EditMouse: builds the Mac app, wraps it in a DMG and publishes a release for each new version.
+# Release: bump EditMouse/VERSION → add "## X.Y.Z" to EditMouse/CHANGELOG.md → push to main.
+# The app is ad-hoc signed (not notarised): first launch → right-click the app → Open.
+name: EditMouse release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "EditMouse/**"
+      - ".github/workflows/editmouse-release.yml"
+      - ".github/scripts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: editmouse-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: EditMouse
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        run: echo "VERSION=$(tr -d ' \n' < VERSION)" >> "$GITHUB_ENV"
+
+      - name: Build app (runs the logic checks first)
+        run: |
+          BUILD_ONLY=1 bash build.sh
+
+      - name: Set version and sign (ad hoc)
+        run: |
+          APP="build/EditMouse.app"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist" \
+            || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string $VERSION" "$APP/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${{ github.run_number }}" "$APP/Contents/Info.plist" \
+            || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string ${{ github.run_number }}" "$APP/Contents/Info.plist"
+          codesign --force --deep --sign - --identifier app.editmouse.EditMouse "$APP"
+          codesign --verify --deep "$APP"
+          README=README.md ../.github/scripts/make-dmg.sh "$APP" "EditMouse $VERSION" "dist/EditMouse.dmg"
+
+      - name: Keep the build as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: editmouse-${{ env.VERSION }}
+          path: EditMouse/dist/EditMouse.dmg
+
+      - name: Publish release (only for a new version)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          F="$RUNNER_TEMP/EditMouse-$VERSION.dmg"
+          cp "dist/EditMouse.dmg" "$F"
+          ../.github/scripts/publish-release.sh "editmouse-v$VERSION" "EditMouse $VERSION" CHANGELOG.md "$VERSION" "$F"
