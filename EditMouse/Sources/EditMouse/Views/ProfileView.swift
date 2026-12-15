@@ -27,13 +27,21 @@ struct ProfileView: View {
             }
         }
         .searchable(text: $search, placement: .toolbar, prompt: "Search mappings")
+        #if DEBUG
+        .onAppear {
+            if ProcessInfo.processInfo.environment["EDITMOUSE_NEWMAPPING"] != nil {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { newMapping() }
+            }
+        }
+        #endif
         .toolbar {
             ToolbarItem {
                 Button { newMapping() } label: { Label("Add Mapping", systemImage: "plus") }
             }
         }
         .sheet(item: $editing) { mapping in
-            MappingEditor(mapping: mapping) { saved in upsert(saved) }
+            MappingEditor(mapping: mapping, profileBundleID: profile.bundleID,
+                          isNew: !profile.mappings.contains { $0.id == mapping.id }) { saved in upsert(saved) }
                 .environmentObject(state)
         }
         .confirmationDialog("Delete the “\(profile.name)” profile and its \(profile.mappings.count) mappings?",

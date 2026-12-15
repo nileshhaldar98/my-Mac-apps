@@ -7,6 +7,7 @@ private enum TriggerType: String, CaseIterable {
 }
 
 private enum ActionType: String, CaseIterable {
+    case editorCommand = "Editing command"
     case shortcut = "Keyboard shortcut"
     case sequence = "Shortcut sequence (macro)"
     case builtin = "Built-in action"
@@ -44,9 +45,16 @@ struct MappingEditor: View {
     @State private var shell: String
     @State private var appleScript: String
 
-    init(mapping: Mapping, onSave: @escaping (Mapping) -> Void) {
+    @State private var editorApp: EditorApp
+    @State private var commandID: String?
+    @State private var commandSearch = ""
+
+    init(mapping: Mapping, profileBundleID: String? = nil, isNew: Bool = false, onSave: @escaping (Mapping) -> Void) {
         original = mapping
         self.onSave = onSave
+        // Global profile: offer Premiere's commands first.
+        let app = EditorCommands.app(forBundleID: profileBundleID) ?? EditorCommands.premiere
+        _editorApp = State(initialValue: app)
         _name = State(initialValue: mapping.name)
         _enabled = State(initialValue: mapping.enabled)
         _modifiers = State(initialValue: mapping.trigger.modifiers)
@@ -68,7 +76,14 @@ struct MappingEditor: View {
         var aShortcut: Shortcut?, aSteps: [SequenceStep] = [], aBuiltin = BuiltinAction.undo
         var aText = "", aOpen = "", aShell = "", aScript = ""
         switch mapping.action {
-        case let .shortcut(s): aType = .shortcut; aShortcut = s
+        case let .shortcut(s):
+            aShortcut = s
+            if let command = EditorCommands.command(in: app, shortcut: s, name: mapping.name) {
+                aType = .editorCommand
+                _commandID = State(initialValue: command.id)
+            } else {
+                aType = .shortcut
+            }
         case let .sequence(s): aType = .sequence; aSteps = s
         case let .builtin(b): aType = .builtin; aBuiltin = b
         case let .text(t): aType = .text; aText = t
@@ -77,6 +92,8 @@ struct MappingEditor: View {
         case let .appleScript(s): aType = .appleScript; aScript = s
         case .passThrough: aType = .passThrough
         }
+        // New mappings start on the editing-command list: that's what most people want.
+        if isNew { aType = .editorCommand; aShortcut = nil }
         _actionType = State(initialValue: aType)
         _shortcut = State(initialValue: aShortcut)
         _steps = State(initialValue: aSteps)
@@ -216,6 +233,8 @@ struct MappingEditor: View {
             }
 
             switch actionType {
+            case .editorCommand:
+                editorCommandRows
             case .shortcut:
                 LabeledContent("Shortcut") { ShortcutField(shortcut: $shortcut) }
             case .sequence:
@@ -253,6 +272,51 @@ struct MappingEditor: View {
         }
     }
 
+    @ViewBuilder private var editorCommandRows: some View {
+        Picker("App", selection: Binding(get: { editorApp.id }, set: { id in
+            if let app = EditorCommands.apps.first(where: { $0.id == id }) {
+                editorApp = app
+                commandID = nil
+            }
+        })) {
+            ForEach(EditorCommands.apps) { Text($0.name).tag($0.id) }
+        }
+        TextField("Filter commands", text: $commandSearch, prompt: Text("Search \(editorApp.commands.count) commands, e.g. ripple"))
+        Picker("Command", selection: Binding(get: { commandID }, set: { id in
+            commandID = id
+            guard let command = editorApp.commands.first(where: { $0.id == id }) else { return }
+            shortcut = command.shortcut
+            // Name the mapping after the command unless the user typed their own name.
+            let previous = editorApp.commands.map(\.name)
+            if name.isEmpty || previous.contains(name) { name = command.name }
+        })) {
+            Text("Choose…").tag(String?.none)
+            ForEach(editorApp.categories, id: \.self) { category in
+                let commands = filteredCommands.filter { $0.category == category }
+                if !commands.isEmpty {
+                    Section(category) {
+                        ForEach(commands) { command in
+                            Text("\(command.name)   \(command.shortcut.description)").tag(Optional(command.id))
+                        }
+                    }
+                }
+            }
+        }
+        if let shortcut {
+            LabeledContent("Sends", value: shortcut.description)
+        }
+        Text("These are \(editorApp.name)'s default Mac shortcuts. If you changed one in the app, pick Keyboard shortcut and record yours instead.")
+            .font(.caption).foregroundStyle(.secondary)
+    }
+
+    private var filteredCommands: [EditorCommand] {
+        let query = commandSearch.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty else { return editorApp.commands }
+        return editorApp.commands.filter {
+            $0.name.localizedCaseInsensitiveContains(query) || $0.category.localizedCaseInsensitiveContains(query)
+        }
+    }
+
     private func chooseFile() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
@@ -262,7 +326,7 @@ struct MappingEditor: View {
 
     private func buildAction() -> Action {
         switch actionType {
-        case .shortcut: return shortcut.map(Action.shortcut) ?? .passThrough
+        case .shortcut, .editorCommand: return shortcut.map(Action.shortcut) ?? .passThrough
         case .sequence: return .sequence(steps)
         case .builtin: return .builtin(builtin)
         case .text: return .text(text)
@@ -276,6 +340,7 @@ struct MappingEditor: View {
     private var isValid: Bool {
         switch actionType {
         case .shortcut: return shortcut != nil
+        case .editorCommand: return shortcut != nil && commandID != nil
         case .sequence: return !steps.isEmpty
         case .text: return !text.isEmpty
         case .open: return !openTarget.trimmingCharacters(in: .whitespaces).isEmpty

@@ -141,6 +141,21 @@ func check(_ name: String, _ body: () throws -> Void) {
     do { try body(); } catch { failures += 1; print("  ✗ \(name) threw \(error)") }
 }
 
+enum CatalogTests {
+    static func catalogIsClean() {
+        for app in EditorCommands.apps {
+            expect(app.commands.count >= 20)
+            // No duplicate names inside an app, and every key has a readable name.
+            expect(Set(app.commands.map(\.id)).count == app.commands.count)
+            for command in app.commands { expect(!KeyCodes.name(for: command.shortcut.keyCode).hasPrefix("Key ")) }
+        }
+        expect(EditorCommands.app(forBundleID: "com.adobe.PremierePro.25")?.name == "Premiere Pro")
+        expect(EditorCommands.app(forBundleID: "com.apple.Safari") == nil)
+        let cut = EditorCommands.premiere.commands.first { $0.name.hasPrefix("Add Edit (") }
+        expect(cut?.shortcut == Shortcut(Key.k, .command))
+    }
+}
+
 check("appProfileOverridesGlobal", MatcherTests.appProfileOverridesGlobal)
 check("unmappedTriggerFallsBackToGlobal", MatcherTests.unmappedTriggerFallsBackToGlobal)
 check("disabledThingsAreIgnored", MatcherTests.disabledThingsAreIgnored)
@@ -152,5 +167,6 @@ check("everyActionKindRoundTrips", CodecTests.everyActionKindRoundTrips)
 check("oldFileWithMissingFieldsLoadsWithDefaults", CodecTests.oldFileWithMissingFieldsLoadsWithDefaults)
 check("newerSchemaIsRejected", CodecTests.newerSchemaIsRejected)
 check("normalizeGuaranteesOneGlobalFirst", CodecTests.normalizeGuaranteesOneGlobalFirst)
-print(failures == 0 ? "All 11 checks passed" : "\(failures) check(s) failed")
+check("editorCommandCatalogIsClean", CatalogTests.catalogIsClean)
+print(failures == 0 ? "All 12 checks passed" : "\(failures) check(s) failed")
 exit(failures == 0 ? 0 : 1)
