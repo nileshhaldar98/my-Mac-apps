@@ -73,10 +73,10 @@
 
   /* inputs */
   .row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
-  input, select { background: var(--bg); color: var(--text); border: 1px solid var(--line-2); border-radius: var(--r-s);
+  input, select, textarea { background: var(--bg); color: var(--text); border: 1px solid var(--line-2); border-radius: var(--r-s);
     padding: 7px 9px; font: 12px inherit; min-width: 0; user-select: text; transition: border-color .12s, box-shadow .12s; }
-  input:focus, select:focus { outline: none; border-color: var(--a1); box-shadow: var(--glow); }
-  input::placeholder { color: var(--faint); }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a1); box-shadow: var(--glow); }
+  input::placeholder, textarea::placeholder { color: var(--faint); }
   .row input[type=text] { flex: 1; }
   .search { position: relative; flex: 1; display: flex; }
   .search svg.i { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--faint); pointer-events: none; }
@@ -194,6 +194,22 @@
   .cap-mixn { font-size: 10px; color: #39c3ff; margin: 0 4px; }
   .cap-st i { position: absolute; right: 3px; top: 3px; font-style: normal; font-size: 10px; color: #fff; background: rgba(0,0,0,.5); border-radius: 4px; padding: 0 4px; display: none; }
   .cap-st:hover i { display: block; }
+  /* text */
+  .tx-prev { border-radius: 10px; overflow: hidden; background: linear-gradient(160deg,#c9bfb3,#a99d90 55%,#7f7468); margin: 0 auto 8px; width: 46%; aspect-ratio: 9/16; }
+  .tx-prev canvas { display: block; width: 100%; height: 100%; }
+  .tx-pres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 8px; }
+  .tx-pre { background: linear-gradient(160deg,#bdb3a7,#8e8378); border: 1px solid var(--line-2); border-radius: 8px; padding: 0; cursor: pointer; overflow: hidden; }
+  .tx-pre canvas { display: block; width: 100%; height: 44px; }
+  .tx-pre span { display: block; padding: 3px 5px 4px; font-size: 9.5px; color: var(--dim); background: var(--surface-2); text-align: left; }
+  .tx-pre.on { border-color: #ffb43c; box-shadow: 0 0 0 1px #ffb43c; }
+  .tx-pals { display: flex; gap: 6px; margin-bottom: 8px; }
+  .tx-sw { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; padding: 0; cursor: pointer; }
+  .tx-sw.on { border-color: #ffb43c; }
+  .tx-form { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 6px; }
+  .tx-form label { display: flex; flex-direction: column; gap: 2px; font-size: 10px; color: var(--dim); }
+  .tx-form label.wide { grid-column: span 2; }
+  .tx-form input, .tx-form textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+  .tx-form textarea { resize: vertical; min-height: 40px; font: inherit; }
   .cap-form { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
   .cap-form label { display: flex; flex-direction: column; gap: 2px; font-size: 10px; color: var(--dim); }
   .cap-form label.wide { grid-column: span 2; }
@@ -335,6 +351,7 @@
 <!-- original line icons -->
 <svg width="0" height="0" style="position:absolute">
   <symbol id="i-logo" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="4" rx="1"/><rect x="4" y="11" width="16" height="4" rx="1"/><rect x="4" y="17" width="10" height="3" rx="1"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></symbol>
   <symbol id="i-cap" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 11h4M13 11h4M7 15h7M16 15h1"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5 20 17M8 15.5 20 7"/></symbol>
   <symbol id="i-fx" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></symbol>
@@ -387,6 +404,7 @@
   <nav>
     <button data-tab="edit" class="on"><svg class="i"><use href="#i-edit"/></svg>Edit</button>
     <button data-tab="cap"><svg class="i"><use href="#i-cap"/></svg>Captions</button>
+    <button data-tab="txt"><svg class="i"><use href="#i-text"/></svg>Text</button>
     <button data-tab="fx"><svg class="i"><use href="#i-fx"/></svg>Effects</button>
     <button data-tab="lib"><svg class="i"><use href="#i-lib"/></svg>Library</button>
     <button data-tab="dl"><svg class="i"><use href="#i-dl"/></svg>Get</button>
@@ -618,6 +636,33 @@
       </div>
       <div class="row" style="margin-top:6px"><select id="capQuality" style="flex:1"><option value="1">Full quality</option><option value="0.5">Fast draft (half size)</option></select><button class="a ghost" id="capStop" hidden><span>Stop</span></button></div>
       <div class="cap-bar" id="capBar2" hidden><div></div></div>
+    </div>
+  </section>
+
+  <!-- TEXT -->
+  <section class="tab" id="txt">
+    <div class="card">
+      <h3><svg class="i"><use href="#i-text"/></svg>Text styles</h3>
+      <div class="tx-pres" id="txPresets"></div>
+      <div class="tx-pals" id="txPals"></div>
+      <div class="tx-prev"><canvas id="txPrev"></canvas></div>
+      <div class="tx-form">
+        <label class="wide">Text<textarea id="txText" rows="2" placeholder="Your text (new line = second line)"></textarea></label>
+        <div class="row wide" id="txSubRow" style="grid-column:span 2;margin:0"><input type="text" id="txSub" placeholder="Brand line, e.g. BIODERMA"><input type="text" id="txNum" placeholder="#" style="width:44px;flex:none"><button class="a ghost" id="txNext" title="Next number">+1</button></div>
+        <label>Size<input type="range" id="txSize" min="0.5" max="1.8" step="0.02"></label>
+        <label>Position<input type="range" id="txY" min="0.05" max="0.95" step="0.01"></label>
+        <label>Seconds<input type="number" id="txDur" min="0.2" max="60" step="0.1"></label>
+        <label>Font (optional)<input type="text" id="txFont" list="capFonts" placeholder="Playfair Display"></label>
+      </div>
+      <div class="grid two">
+        <button class="a primary" id="txAdd"><svg class="i"><use href="#i-plus"/></svg><span>Add at playhead</span></button>
+        <button class="a" id="txLoad" title="Select a text clip on the timeline, then click"><svg class="i"><use href="#i-edit"/></svg><span>Edit selected</span></button>
+      </div>
+      <div class="grid two" style="margin-top:6px">
+        <button class="a primary" id="txUpdate" hidden><svg class="i"><use href="#i-reset"/></svg><span>Update</span></button>
+        <button class="a ghost" id="txNew"><span>New text</span></button>
+      </div>
+      <p class="hint" id="txHint"></p>
     </div>
   </section>
 
@@ -998,5 +1043,6 @@
 <script src="speedramp.js"></script>
 <script src="capcore.js"></script>
 <script src="captions.js"></script>
+<script src="text.js"></script>
 </body>
 </html>

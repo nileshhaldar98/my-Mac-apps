@@ -2,6 +2,10 @@
 
 Newest first. The section for a version becomes its GitHub Release notes, so keep the `## X.Y.Z` heading format.
 
+## 1.8.0
+- **Text tab:** styled titles and product names, editable from Edit Deck. Six styles (Title pill, Accent pill, Numbered card, Label card, Serif, Tracked caps) in five colours (Teal, Sage, Blush, Sand, Ink). Add at playhead, then **Edit selected** → **Update** to change the words, colour, size or position in place.
+- **Aesthetic captions:** 25 new caption styles (Card, Dark Card, Pill, Serif, Tracked) in the same five colours, using Playfair Display and Montserrat. Find them under the new **Aesthetic** category.
+
 ## 1.7.0
 - **Windows build (untested):** `Edit Deck for Windows.zip` on the release page. Unzip it and double-click **Install Edit Deck.cmd**. No admin needed. See [INSTALL-Windows.md](INSTALL-Windows.md).
 - Paths, tools (ffmpeg, ffprobe, yt-dlp, whisper-cli), external drives (drive letters), unzipping and "open folder" now work on both Mac and Windows through one helper, `client/platform.js`.

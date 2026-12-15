@@ -273,6 +273,19 @@
     add(S("emo" + (i + 4), "Emoji · " + c[0], "Emoji", o));
   });
 
+  /* 49 · Aesthetic — serif type on soft cards and pills (skincare, beauty, lifestyle reels).
+     Palette: [name, dark, light, accent, soft tint for dark footage] */
+  var AES = [["Teal", "#1F4E4A", "#FFFBF5", "#2E7A72", "#A8D5CC"], ["Sage", "#4F6B58", "#F7F4EC", "#7E9C84", "#CFE3C9"], ["Blush", "#8E4A50", "#FFF6F3", "#C9787E", "#F6C9C4"],
+    ["Sand", "#6B4F35", "#FBF6EE", "#B08A62", "#EBD3B0"], ["Ink", "#1C1C1E", "#FFFFFF", "#6E6E73", "#E5E5EA"]];
+  AES.forEach(function (c, i) {
+    add(S("aec" + i, "Aesthetic Card · " + c[0], "Aesthetic", { font: F.playfair, weight: 600, case: "none", size: 0.056, words: 5, lines: 2, chars: 28, color: c[1], box: { mode: "page", c: c[2], pad: 0.55, r: 0.45 }, shadow: null, active: { color: c[3] }, hl: c[3], inA: "rise", dur: 0.3, reveal: "page", y: 0.8 }));
+    add(S("aed" + i, "Aesthetic Dark Card · " + c[0], "Aesthetic", { font: F.playfair, weight: 600, case: "none", size: 0.056, words: 5, lines: 2, chars: 28, color: c[2], box: { mode: "page", c: c[1], pad: 0.55, r: 0.45 }, shadow: null, active: { color: c[4] }, hl: c[4], inA: "rise", dur: 0.3, reveal: "page", y: 0.8 }));
+    add(S("aep" + i, "Aesthetic Pill · " + c[0], "Aesthetic", { font: F.playfair, weight: 600, italic: true, case: "none", size: 0.062, words: 4, lines: 1, chars: 24, color: c[1], box: { mode: "line", c: c[2], pad: 0.5, r: 0.6 }, shadow: null, active: null, hl: c[3], inA: "fade", dur: 0.25, reveal: "page", y: 0.78 }));
+    add(S("aes" + i, "Aesthetic Serif · " + c[0], "Aesthetic", { font: F.playfair, weight: 600, case: "none", size: 0.064, words: 4, lines: 2, chars: 26, color: "#ffffff", shadow: { c: "rgba(0,0,0,.45)", b: 0.35, x: 0, y: 0.03 }, active: { color: c[4] }, hl: c[4], inA: "blur", dur: 0.32, y: 0.78 }));
+    add(S("aet" + i, "Aesthetic Tracked · " + c[0], "Aesthetic", { font: F.heavy, weight: 500, case: "upper", spacing: 0.2, size: 0.04, words: 5, lines: 2, chars: 30, color: c[2], box: { mode: "line", c: c[1], pad: 0.7, r: 0.3 }, shadow: null, active: { color: c[4] }, hl: c[4], inA: "fade", dur: 0.22, reveal: "page", y: 0.82 }));
+  });
+  root.EDAesthetic = AES;
+
   /* ---------- auto emoji ---------- */
   var EMO = { love: "❤️", heart: "❤️", happy: "😄", laugh: "😂", funny: "😂", lol: "😂", sad: "😢", cry: "😭", wow: "😮", amazing: "🤩", fire: "🔥", hot: "🔥", money: "💰", rich: "💰", cash: "💵", rupees: "💸", dollar: "💵", time: "⏰", fast: "⚡", quick: "⚡", speed: "⚡", power: "💪", strong: "💪", gym: "🏋️", workout: "🏋️", food: "🍔", eat: "🍽️", pizza: "🍕", coffee: "☕", music: "🎵", song: "🎶", dance: "💃", party: "🎉", celebrate: "🎉", win: "🏆", winner: "🏆", best: "🏆", idea: "💡", think: "🤔", brain: "🧠", learn: "📚", book: "📖", study: "📚", phone: "📱", camera: "📷", video: "🎬", film: "🎬", edit: "✂️", travel: "✈️", world: "🌍", home: "🏠", house: "🏡", car: "🚗", sun: "☀️", rain: "🌧️", night: "🌙", star: "⭐", goal: "🎯", target: "🎯", rocket: "🚀", growth: "📈", grow: "🌱", business: "💼", work: "💼", sleep: "😴", tired: "😩", angry: "😡", cool: "😎", secret: "🤫", stop: "🛑", warning: "⚠️", yes: "✅", no: "❌", check: "✅", question: "❓", gift: "🎁", baby: "👶", dog: "🐶", cat: "🐱", water: "💧", ice: "🧊", magic: "✨", beautiful: "✨", new: "🆕", free: "🆓", look: "👀", see: "👀", watch: "👀", listen: "👂", hello: "👋", hi: "👋", bye: "👋", thanks: "🙏", please: "🙏", god: "🙏", health: "🩺", doctor: "🩺", sick: "🤒", game: "🎮", play: "🎮", ball: "⚽", cricket: "🏏", football: "⚽", kitchen: "🍳", cook: "👨‍🍳", room: "🛋️", bedroom: "🛏️", design: "🎨", art: "🎨", color: "🎨", light: "💡", mind: "🧠", crazy: "🤪", secretly: "🤫", important: "❗", never: "🚫", always: "♾️", number: "🔢", one: "1️⃣", two: "2️⃣", three: "3️⃣" };
   function emojiFor(words) {

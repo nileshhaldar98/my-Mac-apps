@@ -1724,6 +1724,59 @@ ED.capSelected = function () {
     for (var i = 0; i < sel.length; i++) { var p = ""; try { p = sel[i].projectItem.getMediaPath(); } catch (e) {} if (p) { return '{"path":' + ser(p) + ',"node":' + ser(sel[i].projectItem.nodeId) + '}'; } }
     throw new Error("Select the caption clip on the timeline first.");
 };
+/* ---------- TEXT (styled overlays from the Text tab) ---------- */
+function textBin() {
+    var root = app.project.rootItem, i;
+    for (i = 0; i < root.children.numItems; i++) { if (root.children[i].type === ProjectItemType.BIN && root.children[i].name === "Edit Deck Text") { return root.children[i]; } }
+    return root.createBin("Edit Deck Text");
+}
+ED.textInfo = function () {
+    var seq = seqOrThrow(), st = seq.getSettings();
+    return '{"W":' + st.videoFrameWidth + ',"H":' + st.videoFrameHeight + ',"fps":' + fps(seq) + ',"t":' + seq.getPlayerPosition().seconds + '}';
+};
+/* arg: {path, dur, name, replaceNode?} — new clip at the playhead on the first free track above
+   what's there (a new top track if none is free), or swap the picture of the text being edited */
+ED.textPlace = function (arg) {
+    var o = parseJSON(arg), seq = seqOrThrow(), i, k;
+    if (o.replaceNode) {
+        var target = null;
+        (function walk(b) { for (var q = 0; q < b.children.numItems && !target; q++) { var c = b.children[q]; if (c.type === ProjectItemType.BIN) { walk(c); } else if (c.nodeId === o.replaceNode) { target = c; } } })(app.project.rootItem);
+        if (target) {
+            target.changeMediaPath(o.path, true);
+            try { target.name = o.name; } catch (e0) {}
+            return "Text updated";
+        }
+    }
+    var bin = textBin(), ids = {};
+    for (i = 0; i < bin.children.numItems; i++) { ids[bin.children[i].nodeId] = 1; }
+    app.project.importFiles([o.path], true, bin, false);
+    var pi = null;
+    for (i = 0; i < bin.children.numItems; i++) { if (!ids[bin.children[i].nodeId]) { pi = bin.children[i]; } }
+    if (!pi) { throw new Error("Premiere couldn't import the text image."); }
+    try { pi.setColorLabel(6); pi.name = o.name; } catch (e1) {}
+    var s = playheadTicks(seq), e = s + o.dur * TICKS, v = pickTrack(seq, "v", s, e);
+    if (v < 0) {
+        qeSeq().addTracks(1, seq.videoTracks.numTracks, 0, 1, seq.audioTracks.numTracks, 0, 0);
+        seq = app.project.activeSequence; v = seq.videoTracks.numTracks - 1;
+    }
+    var vt = seq.videoTracks[v];
+    vt.overwriteClip(pi, tm(s));
+    var placed = clipAt(vt, s + TICKS / 1000);
+    if (placed) {
+        placed.end = tm(e);
+        try { placed.name = o.name; } catch (e2) {}
+        for (k = 0; k < placed.components.numItems; k++) {
+            var co = placed.components[k];
+            if (co.displayName !== "Motion") { continue; }
+            for (var j = 0; j < co.properties.numItems; j++) {
+                if (co.properties[j].displayName === "Scale") { co.properties[j].setValue(100, true); }
+                if (co.properties[j].displayName === "Position") { co.properties[j].setValue([0.5, 0.5], true); }
+            }
+        }
+    }
+    return "Text added on V" + (v + 1) + " · " + (Math.round(o.dur * 10) / 10) + "s";
+};
+
 /* Premiere's own caption track from an SRT */
 ED.capSRT = function (arg) {
     var o = parseJSON(arg), seq = seqOrThrow(), bin = capBin(), ids = {}, i;

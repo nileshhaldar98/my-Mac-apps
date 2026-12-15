@@ -71,7 +71,7 @@
   var editVersion = 0;
 
   /* ---------- style grid ---------- */
-  var cats = ["All", "Mine", "Bold", "Highlight", "Karaoke", "Minimal", "Subtitle", "Neon", "Fun", "Elegant", "Retro", "Glitch", "One word", "Emoji", "Hindi"], cat = get("cat", "All");
+  var cats = ["All", "Mine", "Aesthetic", "Bold", "Highlight", "Karaoke", "Minimal", "Subtitle", "Neon", "Fun", "Elegant", "Retro", "Glitch", "One word", "Emoji", "Hindi"], cat = get("cat", "All");
   function drawThumb(cv, st) {
     var W = 1080, H = 1920, dpr = 1, w = cv.width = 200, h = cv.height = 108, ctx = cv.getContext("2d");
     var pages = C.paginate(SAMPLE, st), page = pages[1] || pages[0];

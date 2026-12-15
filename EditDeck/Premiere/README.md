@@ -1,10 +1,10 @@
 # Edit Deck
 
 A dockable panel for **Adobe Premiere Pro on macOS and Windows** (Windows build untested) that makes everyday editing faster:
-one-click edit tools, auto captions with 300+ styles, 91 Deck FX effects, an asset
+one-click edit tools, auto captions with 320+ styles, styled text (titles, pills, product cards), 91 Deck FX effects, an asset
 library that installs itself, a link downloader, and folder-based projects.
 
-- **Version:** see `CSXS/manifest.xml` (current: 1.7.0) · what changed: [CHANGELOG.md](CHANGELOG.md)
+- **Version:** see `CSXS/manifest.xml` (current: 1.8.0) · what changed: [CHANGELOG.md](CHANGELOG.md)
 - **Download:** the latest DMG is on the repo's **Releases** page (built automatically, see [Releases](#releases-automatic)). Every version you build on this Mac is also kept in `releases/`.
 - **Install details & troubleshooting:** [INSTALL.md](INSTALL.md) (Mac) · [INSTALL-Windows.md](INSTALL-Windows.md) (Windows)
 
@@ -42,7 +42,7 @@ library that installs itself, a link downloader, and folder-based projects.
 
 ## Using Edit Deck
 
-The panel has six tabs. Every button shows its result in the status bar at the bottom.
+The panel has seven tabs. Every button shows its result in the status bar at the bottom.
 **⌘K** opens Quick search for any action, sound, effect or preset.
 
 ### Edit
@@ -63,10 +63,20 @@ The panel has six tabs. Every button shows its result in the status bar at the b
 ### Captions
 1. Select the audio (or nothing for the whole sequence) → **Transcribe**. Runs **on your Mac** with whisper.cpp; the first time it downloads a speech model.
 2. Fix any words in the **Captions** card.
-3. Pick a **Style** (302 built-in) or tick **Select multiple** to mix several styles (in order or shuffled).
+3. Pick a **Style** (327 built-in; the **Aesthetic** group has soft serif cards and pills in Teal, Sage, Blush, Sand and Ink) or tick **Select multiple** to mix several styles (in order or shuffled).
 4. **Add to timeline:** renders a transparent caption video on the top track, sized and placed for you. Or export **SRT** / native Premiere captions.
 
 Re-editing words and adding again swaps the caption clip in place. Captions are saved in the project's `_Cache/Captions` for Edit Deck projects, otherwise in `~/Movies/Edit Deck Captions`.
+
+### Text
+Styled text for titles, hooks and product names, in the same look as the Aesthetic captions.
+1. Pick a style: **Title pill**, **Accent pill**, **Numbered card**, **Label card**, **Serif** or **Tracked caps**, then a colour (Teal, Sage, Blush, Sand, Ink).
+2. Type the text (a new line makes two lines). Cards also take a brand line and a number; **+1** steps to the next number.
+3. Set size, position, seconds and, if you like, another font. The preview shows a 9:16 frame.
+4. **Add at playhead** puts it on the first free video track above what's there.
+5. To change one later: select it on the timeline → **Edit selected** → change anything → **Update**. It's redrawn in place, keeping its spot and length.
+
+Text is saved as a PNG plus a settings file in the project's `_Cache/Text` (otherwise `~/Movies/Edit Deck Text`). Fonts used: Playfair Display and Montserrat.
 
 ### Effects
 Apply any Premiere effect by name, favourites, transitions, quick motion (zoom/punch-ins) and the **Deck FX** pack (91 effects and text animations in 9 folders).
