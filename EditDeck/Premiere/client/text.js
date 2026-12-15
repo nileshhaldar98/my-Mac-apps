@@ -6,13 +6,13 @@
   var ED = window.EditDeck, $ = function (id) { return document.getElementById(id); };
   var req = window.require || (window.cep_node && window.cep_node.require);
   var fs = req ? req("fs") : null, pathMod = req ? req("path") : null;
-  if (!$("txPrev")) { return; }
 
   function get(k, d) { try { var v = localStorage.getItem("ed.txt." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
   function put(k, v) { try { localStorage.setItem("ed.txt." + k, JSON.stringify(v)); } catch (e) {} }
 
   var SERIF = '"Playfair Display", "Didot", "Bodoni 72", Georgia, serif';
   var SANS = '"Montserrat", "Avenir Next", "Helvetica Neue", sans-serif';
+  var BOLD = '"Poppins", "Avenir Next", "Helvetica Neue", sans-serif';
 
   /* palettes: dark (fill), light (card), accent (brand line), ink (text on light) */
   var PAL = {
@@ -48,6 +48,9 @@
   }
   function setFont(ctx, f, spacingEm, px) { ctx.font = f; try { ctx.letterSpacing = (spacingEm || 0) * px + "px"; } catch (e) {} }
   function serif(o) { return o.font ? '"' + o.font + '", ' + SERIF : SERIF; }
+  /* look: "bold" = Poppins (the original reel look), "elegant" = Playfair Display */
+  function bold(o) { return o.look !== "elegant"; }
+  function main(o) { var b = bold(o) ? BOLD : SERIF; return o.font ? '"' + o.font + '", ' + b : b; }
 
   /* o: settings, W/H: frame size. Draws centred at (W/2, H*o.y). */
   function draw(ctx, W, H, o) {
@@ -73,9 +76,10 @@
     }
 
     if (o.preset === "title") {
-      pillBlock(function (px) { return "700 " + px + "px " + serif(o); }, 120, 0, P.dark, P.light, 68, 22, 40, true);
+      if (bold(o)) { pillBlock(function (px) { return "800 " + px + "px " + main(o); }, 112, 0.02, P.dark, P.light, 70, 24, 40, true, true); }
+      else { pillBlock(function (px) { return "700 " + px + "px " + main(o); }, 120, 0, P.dark, P.light, 68, 22, 40, true); }
     } else if (o.preset === "accent") {
-      pillBlock(function (px) { return "italic 600 " + px + "px " + serif(o); }, 112, 0, P.light, P.dark, 64, 14, 40, true);
+      pillBlock(function (px) { return "italic " + (bold(o) ? 700 : 600) + " " + px + "px " + serif(o); }, 112, 0, P.light, P.dark, 64, 14, 40, true);
     } else if (o.preset === "tracked") {
       pillBlock(function (px) { return "500 " + px + "px " + SANS; }, 40, 0.22, P.dark, P.light, 56, 20, 30, false, true);
     } else if (o.preset === "serif") {
@@ -86,7 +90,7 @@
     } else {
       /* card / label: [number badge] + brand line + name on a light card */
       var hasNum = o.preset === "card" && String(o.num || "").length > 0, name = lines.join(" "), sub = String(o.sub || "").toUpperCase();
-      var nameF = function (px) { return "600 " + px + "px " + serif(o); }, subF = function (px) { return "500 " + px + "px " + SANS; };
+      var nameF = function (px) { return (bold(o) ? "700 " : "600 ") + px + "px " + main(o); }, subF = function (px) { return bold(o) ? "600 " + px + "px " + BOLD : "500 " + px + "px " + SANS; };
       var namePx = 68 * u, subPx = 30 * u, badge = hasNum ? 128 * u : 0, gap = hasNum ? 36 * u : 0, pad = 30 * u, padR = 62 * u;
       for (k = 0; k < 12; k++) {
         setFont(ctx, nameF(namePx), 0, namePx); var nw = ctx.measureText(name).width;
@@ -101,7 +105,7 @@
       var tx = x0 + (hasNum ? pad : padR);
       if (hasNum) {
         ctx.fillStyle = P.dark; ctx.beginPath(); ctx.arc(tx + badge / 2, cy, badge / 2, 0, Math.PI * 2); ctx.fill();
-        var bp = badge * 0.62; setFont(ctx, "italic 700 " + bp + "px " + serif(o), 0, bp); ctx.fillStyle = P.light; ctx.textAlign = "center";
+        var bp = badge * 0.62; setFont(ctx, (bold(o) ? "700 " : "italic 700 ") + bp + "px " + main(o), 0, bp); ctx.fillStyle = P.light; ctx.textAlign = "center";
         ctx.fillText(String(o.num), tx + badge / 2, cy - bp * 0.04);
         tx += badge + gap;
       }
@@ -115,20 +119,23 @@
 
   function fontsReady(o, cb) {
     if (!document.fonts || !document.fonts.load) { cb(); return; }
-    var fams = [serif(o).split(",")[0], '"Montserrat"'], loads = [];
-    fams.forEach(function (fam) { ["400", "500", "600", "700", "italic 600", "italic 700"].forEach(function (w) { loads.push(document.fonts.load(w + " 40px " + fam).catch(function () {})); }); });
+    var fams = [serif(o).split(",")[0], main(o).split(",")[0], '"Montserrat"', '"Poppins"'], loads = [];
+    fams.forEach(function (fam) { ["400", "500", "600", "700", "800", "italic 600", "italic 700"].forEach(function (w) { loads.push(document.fonts.load(w + " 40px " + fam).catch(function () {})); }); });
     Promise.all(loads).then(function () { cb(); }, function () { cb(); });
   }
+
+  window.EDText = { draw: draw, palettes: PAL, presets: PRESETS };
+  if (!$("txPrev") || !$("txPresets")) { return; }
 
   /* ---------- UI ---------- */
   function read() {
     state.text = $("txText").value; state.sub = $("txSub").value; state.num = $("txNum").value;
-    state.size = +$("txSize").value; state.y = +$("txY").value; state.dur = Math.max(0.2, +$("txDur").value || 3); state.font = $("txFont").value.trim();
+    state.size = +$("txSize").value; state.y = +$("txY").value; state.dur = Math.max(0.2, +$("txDur").value || 3); state.font = $("txFont").value.trim(); state.look = $("txLook").value;
     put("state", state);
   }
   function fill() {
     $("txText").value = state.text || ""; $("txSub").value = state.sub || ""; $("txNum").value = state.num || "";
-    $("txSize").value = state.size || 1; $("txY").value = state.y; $("txDur").value = state.dur || 3; $("txFont").value = state.font || "";
+    $("txSize").value = state.size || 1; $("txY").value = state.y; $("txDur").value = state.dur || 3; $("txFont").value = state.font || ""; $("txLook").value = state.look === "elegant" ? "elegant" : "bold";
     var p = preset(state.preset), card = p.id === "card" || p.id === "label";
     $("txSubRow").hidden = !card; $("txNum").hidden = p.id !== "card";
     $("txHint").textContent = editNode ? "Editing the selected text. Click Update to redraw it in place." : p.hint + ". Use a new line for two lines.";
@@ -149,7 +156,7 @@
       var cv = document.createElement("canvas"); cv.width = 216; cv.height = 96; b.appendChild(cv);
       var sp = document.createElement("span"); sp.textContent = p.name; b.appendChild(sp);
       $("txPresets").appendChild(b);
-      var o = { preset: p.id, palette: state.palette, text: p.text, sub: p.sub || "", num: p.num || "", size: 1, y: 0.5, font: "" };
+      var o = { preset: p.id, palette: state.palette, look: state.look, text: p.text, sub: p.sub || "", num: p.num || "", size: 1, y: 0.5, font: "" };
       fontsReady(o, function () { var c = cv.getContext("2d"); c.clearRect(0, 0, 216, 96); c.save(); c.scale(216 / 1080, 96 / 480); draw(c, 1080, 480, o); c.restore(); });
     });
     $("txPals").innerHTML = Object.keys(PAL).map(function (k) { return '<button class="tx-sw" data-pal="' + k + '" title="' + k + '" style="background:linear-gradient(135deg,' + PAL[k].dark + ' 50%,' + PAL[k].light + ' 50%)"></button>'; }).join("");
@@ -209,6 +216,7 @@
     state.y = p.y; put("state", state); refresh();
   };
   $("txPals").onclick = function (e) { var b = e.target.closest(".tx-sw"); if (!b) { return; } read(); state.palette = b.dataset.pal; put("state", state); thumbs(); refresh(); };
+  $("txLook").onchange = function () { read(); thumbs(); refresh(); };
   ["txText", "txSub", "txNum", "txSize", "txY", "txDur", "txFont"].forEach(function (id) { $(id).oninput = function () { read(); preview(); }; });
   $("txAdd").onclick = function () { editNode = null; place(false); fill(); };
   $("txUpdate").onclick = function () { if (editNode) { place(true); } };
@@ -217,5 +225,4 @@
   $("txNext").onclick = function () { read(); var n = parseInt(state.num, 10); state.num = String(isNaN(n) ? 1 : n + 1); put("state", state); refresh(); };
   window.addEventListener("resize", preview);
 
-  window.EDText = { draw: draw, palettes: PAL, presets: PRESETS };
 })();

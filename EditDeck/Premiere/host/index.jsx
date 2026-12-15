@@ -574,7 +574,8 @@ function pickTrack(seq, kind, s, e) {
     }
     var top = -1;
     for (i = 0; i < seq.videoTracks.numTracks; i++) { if (!trackFree(seq.videoTracks[i], s, e)) { top = i; } }
-    for (i = top + 1; i < seq.videoTracks.numTracks; i++) { if (trackFree(seq.videoTracks[i], s, e)) { return i; } }
+    /* skip hidden tracks (eye off): anything put there wouldn't show */
+    for (i = top + 1; i < seq.videoTracks.numTracks; i++) { if (trackFree(seq.videoTracks[i], s, e) && !trackSafe(function (x) { return x.isMuted(); }, seq.videoTracks[i])) { return i; } }
     return -1;
 }
 

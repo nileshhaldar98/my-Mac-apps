@@ -2,6 +2,11 @@
 
 Newest first. The section for a version becomes its GitHub Release notes, so keep the `## X.Y.Z` heading format.
 
+## 1.8.1
+- **Text › Look:** **Bold** (Poppins, the original reel look: caps title pill, plain number badge, bold names) or **Elegant** (Playfair Display). Bold is the default.
+- Text and other overlays no longer land on a hidden video track (eye off).
+- Fixed: the Text drawing could fail to load if the panel opened on another tab first.
+
 ## 1.8.0
 - **Text tab:** styled titles and product names, editable from Edit Deck. Six styles (Title pill, Accent pill, Numbered card, Label card, Serif, Tracked caps) in five colours (Teal, Sage, Blush, Sand, Ink). Add at playhead, then **Edit selected** → **Update** to change the words, colour, size or position in place.
 - **Aesthetic captions:** 25 new caption styles (Card, Dark Card, Pill, Serif, Tracked) in the same five colours, using Playfair Display and Montserrat. Find them under the new **Aesthetic** category.

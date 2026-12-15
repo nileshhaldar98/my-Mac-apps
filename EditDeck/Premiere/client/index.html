@@ -652,7 +652,8 @@
         <label>Size<input type="range" id="txSize" min="0.5" max="1.8" step="0.02"></label>
         <label>Position<input type="range" id="txY" min="0.05" max="0.95" step="0.01"></label>
         <label>Seconds<input type="number" id="txDur" min="0.2" max="60" step="0.1"></label>
-        <label>Font (optional)<input type="text" id="txFont" list="capFonts" placeholder="Playfair Display"></label>
+        <label>Look<select id="txLook"><option value="bold">Bold (Poppins)</option><option value="elegant">Elegant (Playfair)</option></select></label>
+        <label>Font (optional)<input type="text" id="txFont" list="capFonts" placeholder="Poppins"></label>
       </div>
       <div class="grid two">
         <button class="a primary" id="txAdd"><svg class="i"><use href="#i-plus"/></svg><span>Add at playhead</span></button>
