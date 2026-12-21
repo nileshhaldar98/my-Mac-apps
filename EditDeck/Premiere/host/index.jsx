@@ -2255,11 +2255,11 @@ ED.deckExport = function (arg) {
     if (!new File(o.epr).exists) { throw new Error("Export preset not found."); }
     var base = String(seq.name).replace(/[\/:*?"<>|]/g, "-") + " " + o.sfx, out = o.dir + "/" + base + ".mp4", n = 2;
     while (new File(out).exists) { out = o.dir + "/" + base + " " + (n++) + ".mp4"; }
-    app.encoder.launchEncoder();
-    var job = app.encoder.encodeSequence(seq, out, o.epr, app.encoder.ENCODE_ENTIRE, 1);
-    if (!job) { throw new Error("Media Encoder didn't accept the job."); }
-    app.encoder.startBatch();
-    return "Exporting in Media Encoder → " + decodeURI(new File(out).name) + " (keep editing)";
+    if (!(Number(seq.end) > 0)) { throw new Error("The open sequence \"" + seq.name + "\" is empty."); }
+    /* render inside Premiere (no Media Encoder) */
+    var r = String(seq.exportAsMediaDirect(out, o.epr, app.encoder.ENCODE_ENTIRE));
+    if (!new File(out).exists) { throw new Error("Export failed: " + r); }
+    return "Exported " + seq.name + " → " + decodeURI(new File(out).name);
 };
 
 /* Browser: open a sequence of the open project by its sequence ID */

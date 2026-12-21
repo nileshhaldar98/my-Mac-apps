@@ -1,7 +1,7 @@
 /* Edit Deck — Export presets: one-click H.264 exports tuned so Instagram and YouTube don't wreck the quality.
    The presets are made from Premiere's own "Match Source - High bitrate" preset (frame size and rate follow the
    sequence, so pick the Timeline format first) with higher bitrates, written to Media Encoder's user preset folder so
-   they also show in Premiere's Export window. One click sends the open sequence to Media Encoder and saves the file in
+   they also show in Premiere's Export window. One click renders the open sequence inside Premiere (no Media Encoder) and saves the file in
    the Edit Deck project's Exports folder. */
 (function () {
   var ED = window.EditDeck, $ = function (id) { return document.getElementById(id); };
@@ -94,7 +94,7 @@
     if (!b) { return; }
     if (!ensure()) { ED.setStatus("Couldn't find Premiere's H.264 preset to build from.", "err"); return; }
     var p = PRESETS.filter(function (x) { return x.id === b.dataset.ex; })[0];
-    ED.setStatus("Sending to Media Encoder…");
+    ED.setStatus("Exporting in Premiere…");
     ED.run("deckExport", JSON.stringify({ epr: paths[p.id], dir: exportDir(), sfx: p.sfx }));
   };
   $("exOpen").onclick = function () { window.EDP.open(exportDir()); };
