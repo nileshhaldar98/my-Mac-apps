@@ -27,10 +27,12 @@
   .title { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
   #q { width: 120px; background: #1a1a1a; border: 1px solid var(--line-2); border-radius: 4px; color: var(--text); padding: 4px 7px; font: inherit; user-select: text; }
   #q:focus { outline: none; border-color: var(--a1); }
+  #sq { background: #1a1a1a; border: 1px solid var(--line-2); border-radius: 4px; color: var(--text); padding: 4px 7px; font: inherit; user-select: text; }
+  #sq:focus { outline: none; border-color: var(--a1); }
 
   .wrap { flex: 1; display: flex; min-height: 0; }
   /* sidebar */
-  #side { width: 150px; flex: none; background: var(--side); border-right: 1px solid var(--line); overflow-y: auto; padding: 6px 0; }
+  #side { width: 210px; flex: none; background: var(--side); border-right: 1px solid var(--line); overflow-y: auto; padding: 6px 0; }
   #side h4 { margin: 8px 10px 3px; font: 600 10px/1 inherit; color: var(--faint); letter-spacing: .04em; }
   .sl { display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 10px; margin: 0 4px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
   .sl span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -40,6 +42,10 @@
   .sl.drop { background: rgba(55,142,240,.25); }
   .sl .x { opacity: 0; color: var(--faint); padding: 0 2px; }
   .sl:hover .x { opacity: 1; } .sl .x:hover { color: var(--text); }
+  .sl .tw { width: 10px; flex: none; color: var(--faint); font-weight: 400; text-align: center; }
+  .sl .tg { font-style: normal; font-size: 9px; padding: 0 4px; border-radius: 3px; background: #2e2e2e; color: var(--faint); }
+  #side .hint { margin: 2px 12px; color: var(--faint); font-size: 10px; }
+  #sq { margin: 2px 8px 4px; width: calc(100% - 16px); box-sizing: border-box; }
 
   /* main */
   #main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
@@ -122,7 +128,7 @@
   <input id="q" type="text" placeholder="Search" autocomplete="off">
 </div>
 <div class="wrap">
-  <div id="side"></div>
+  <div id="side"><input id="sq" type="text" placeholder="Search all projects" autocomplete="off"><div id="sideList"></div></div>
   <div id="main">
     <div id="list" tabindex="0"></div>
     <div id="pv" hidden></div>

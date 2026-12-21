@@ -26,9 +26,14 @@
   var lib = "";
   try { lib = JSON.parse(fs.readFileSync(pathMod.join(EDP.confDir, "config.json"), "utf8")).libraryRoot || ""; } catch (e) {}
   function isDir(p) { try { return fs.statSync(p).isDirectory(); } catch (e) { return false; } }
-  if (!conf.pins) {
-    conf.pins = [lib && pathMod.join(lib, "Bin"), lib, pathMod.join(HOME, "Downloads"), pathMod.join(HOME, "Desktop"), EDP.videos].filter(function (p) { return p && isDir(p); });
+  if (!conf.pins) { conf.pins = []; }
+  /* the old Finder-style defaults (Downloads, Desktop, Movies, the library, its Bin) are now in Projects / Deck library */
+  if (!conf.v2) {
+    var oldDef = [lib && pathMod.join(lib, "Bin"), lib, pathMod.join(HOME, "Downloads"), pathMod.join(HOME, "Desktop"), EDP.videos];
+    conf.pins = conf.pins.filter(function (p) { return oldDef.indexOf(p) < 0; });
+    conf.v2 = 1;
   }
+  conf.open = conf.open || {};
   conf.view = conf.view || "list"; conf.sort = conf.sort || "name"; conf.dir = conf.dir || 1;
   function save() { try { fs.mkdirSync(EDP.confDir, { recursive: true }); fs.writeFileSync(CONF, JSON.stringify(conf, null, 1)); } catch (e) {} }
 
@@ -79,7 +84,7 @@
   function go(p, noHist) {
     if (!isDir(p)) { setStatus("Folder not found (is the drive connected?)", "err"); return; }
     if (!noHist && p !== cwd) { back.push(cwd); fwd = []; }
-    cwd = p; sel = {}; anchor = -1; $("q").value = "";
+    cwd = p; sel = {}; anchor = -1; $("q").value = ""; if ($("sq")) { $("sq").value = ""; } searching = "";
     hidePv(); load(); $("list").scrollTop = 0; $("list").focus();
   }
 
@@ -116,12 +121,12 @@
           "</div><span>" + esc(it.name) + "</span></div>";
       } else {
         h += '<div class="r' + s + '" data-i="' + i + '" draggable="true"><div class="c-name">' + icon(it) + "<span>" + esc(it.name) + '</span></div><div class="c-date">' + fmtDate(it.mtime) +
-          '</div><div class="c-size">' + (it.dir ? "--" : fmtSize(it.size)) + '</div><div class="c-kind">' + (KIND_NAME[it.k] || "Document") + "</div></div>";
+          '</div><div class="c-size">' + (it.dir ? "--" : fmtSize(it.size)) + '</div><div class="c-kind">' + (it.proj ? esc(it.proj) : (KIND_NAME[it.k] || "Document")) + "</div></div>";
       }
     });
     L.innerHTML = h;
     if (conf.view === "grid") { thumbs(); }
-    $("title").textContent = pathMod.basename(cwd) || cwd;
+    $("title").textContent = searching ? "Search: " + searching : (pathMod.basename(cwd) || cwd);
     $("bBack").disabled = !back.length; $("bFwd").disabled = !fwd.length; $("bUp").disabled = pathMod.dirname(cwd) === cwd;
     $("vList").classList.toggle("on", conf.view !== "grid"); $("vGrid").classList.toggle("on", conf.view === "grid");
     $("bPin").classList.toggle("on", conf.pins.indexOf(cwd) >= 0);
@@ -140,18 +145,113 @@
     try { return fs.readdirSync("/Volumes").map(function (n) { return pathMod.join("/Volumes", n); }).filter(function (p) { try { return fs.lstatSync(p).isDirectory(); } catch (e) { return false; } }); } catch (e) { return []; }
   }
   var projDir = "";
-  function side() {
-    var h = "<h4>Pinned</h4>";
-    conf.pins.forEach(function (p, i) {
-      h += '<div class="sl' + (p === cwd ? " on" : "") + '" data-go="' + esc(p) + '" data-pin="' + i + '" draggable="true" title="' + esc(p) + '"><svg class="i"><use href="#i-folder"/></svg><span>' +
-        esc(pathMod.basename(p) || p) + '</span><b class="x" data-unpin="' + i + '" title="Unpin">×</b></div>';
+  /* ---------- projects (folders under the Projects roots set in Organize › Projects) ---------- */
+  function projectRoots() {
+    var r = [];
+    try { var pj = JSON.parse(fs.readFileSync(pathMod.join(EDP.confDir, "projects.json"), "utf8")); r = [pj.mac, pj.ext]; } catch (e) {}
+    if (lib) { r.push(pathMod.join(lib, "Bin"), pathMod.join(pathMod.dirname(lib), "Projects")); }
+    var seen = {};
+    return r.filter(function (p) { if (!p || seen[p] || !isDir(p)) { return false; } seen[p] = 1; return true; });
+  }
+  function skipName(n) { return n.charAt(0) === "." || n.charAt(0) === "_" || /^Adobe Premiere Pro /i.test(n) || n === "Icon\r"; }
+  function subdirs(p) {
+    try { return fs.readdirSync(p).filter(function (n) { return !skipName(n) && !/\.(app|prproj|fcpbundle)$/i.test(n) && isDir(pathMod.join(p, n)); }).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); }); }
+    catch (e) { return []; }
+  }
+  function projects() {
+    var out = [];
+    projectRoots().forEach(function (root) {
+      var vol = EDP.volumeOf ? EDP.volumeOf(root) : "";
+      subdirs(root).forEach(function (n) { out.push({ name: n, path: pathMod.join(root, n), tag: vol ? "SSD" : "Mac" }); });
     });
-    if (projDir) { h += '<h4>Open project</h4><div class="sl' + (projDir === cwd ? " on" : "") + '" data-go="' + esc(projDir) + '"><svg class="i"><use href="#i-folder"/></svg><span>' + esc(pathMod.basename(projDir)) + "</span></div>"; }
-    var dv = drives();
-    if (dv.length) {
-      h += "<h4>Locations</h4>" + dv.map(function (p) { return '<div class="sl' + (p === cwd ? " on" : "") + '" data-go="' + esc(p) + '"><svg class="i"><use href="#i-drive"/></svg><span>' + esc(pathMod.basename(p)) + "</span></div>"; }).join("");
+    return out;
+  }
+  function row(p, name, depth, opts) {
+    opts = opts || {};
+    var kids = opts.tree ? subdirs(p) : [], isOpen = !!conf.open[p];
+    var h = '<div class="sl' + (p === cwd ? " on" : "") + '" data-go="' + esc(p) + '"' + (opts.pin != null ? ' data-pin="' + opts.pin + '" draggable="true"' : "") +
+      ' title="' + esc(p) + '" style="padding-left:' + (6 + depth * 12) + 'px">' +
+      (opts.tree ? '<b class="tw" data-tw="' + esc(p) + '">' + (kids.length ? (isOpen ? "▾" : "▸") : "") + "</b>" : "") +
+      '<svg class="i"><use href="#i-folder"/></svg><span>' + esc(name) + "</span>" +
+      (opts.tag ? '<em class="tg">' + opts.tag + "</em>" : "") +
+      (opts.pin != null ? '<b class="x" data-unpin="' + opts.pin + '" title="Unpin">×</b>' : "") + "</div>";
+    if (opts.tree && isOpen) { kids.forEach(function (k) { h += row(pathMod.join(p, k), k, depth + 1, { tree: depth < 2 }); }); }
+    return h;
+  }
+  function side() {
+    var h = "";
+    if (conf.pins.length) {
+      h += "<h4>Pinned</h4>";
+      conf.pins.forEach(function (p, i) { h += row(p, pathMod.basename(p) || p, 0, { pin: i, tree: true }); });
     }
-    $("side").innerHTML = h;
+    var pr = projects();
+    h += "<h4>Projects</h4>" + (pr.length ? pr.map(function (x) {
+      return row(x.path, x.name, 0, { tree: true, tag: x.path === projDir ? "open" : x.tag });
+    }).join("") : '<div class="hint">No projects yet — Organize › Projects</div>');
+    if (lib && isDir(lib)) { h += "<h4>Deck library</h4>" + row(lib, pathMod.basename(lib), 0, { tree: true }); }
+    $("sideList").innerHTML = h;
+  }
+
+  /* ---------- search every project and the Deck library ---------- */
+  var searching = "";
+  function searchAll(q) {
+    var out = [], ql = q.toLowerCase(), cap = 400, roots = {};
+    projectRoots().forEach(function (r) { roots[r] = 1; });   /* the library's Bin is walked as projects, not again as library */
+    var places = projects().map(function (x) { return { dir: x.path, proj: x.name }; });
+    if (lib && isDir(lib)) { places.push({ dir: lib, proj: "Deck library" }); }
+    places.forEach(function (pl) {
+      (function walk(d, depth) {
+        if (out.length >= cap || depth > 6) { return; }
+        var names = [];
+        try { names = fs.readdirSync(d); } catch (e) { return; }
+        names.forEach(function (n) {
+          if (out.length >= cap || skipName(n) || /^(\d+\s*)?prox(y|ies)$/i.test(n) || /\.(part|edtmp\.\w+)$/.test(n)) { return; }
+          var p = pathMod.join(d, n), st;
+          try { st = fs.statSync(p); } catch (e2) { return; }
+          var isD = st.isDirectory() && !/\.(app|prproj|fcpbundle)$/i.test(n);
+          if (n.toLowerCase().indexOf(ql) >= 0) { out.push({ name: n, path: p, dir: isD, size: isD ? null : st.size, mtime: st.mtimeMs, k: isD ? "d" : kindOf(n), proj: pl.proj }); }
+          if (isD && !roots[p]) { walk(p, depth + 1); }
+        });
+      })(pl.dir, 0);
+    });
+    return out;
+  }
+  function runSearch() {
+    var q = $("sq").value.trim();
+    if (q.length < 2) { if (searching) { searching = ""; load(); } return; }
+    searching = q; items = searchAll(q); sel = {}; hidePv(); draw();
+    $("title").textContent = "Search: " + q;
+  }
+
+  /* ---------- copy into the open project ---------- */
+  /* the open project's folder for this kind of file: video → B-Roll, music / SFX / voice → their folders, images → Assets */
+  function targetFolder(it) {
+    if (!projDir) { return ""; }
+    var dirs = subdirs(projDir), pickDir = function (re) { return dirs.filter(function (n) { return re.test(n); })[0] || ""; };
+    var src = it.path.toLowerCase(), f = "";
+    if (it.k === "v") { f = pickDir(/b-?roll/i) || pickDir(/footage/i); }
+    else if (it.k === "a") { f = (/sfx|sound ?effect|whoosh/.test(src) && pickDir(/sfx/i)) || (/voice|vo\b/.test(src) && pickDir(/voice/i)) || pickDir(/music/i) || pickDir(/audio/i); }
+    else { f = pickDir(/assets|graphics/i); }
+    return pathMod.join(projDir, f || "");
+  }
+  function inProject(p) { return projDir && (p + pathMod.sep).indexOf(projDir + pathMod.sep) === 0; }
+  function copyTo(list) {
+    list = list.filter(function (it) { return !it.dir && !inProject(it.path); });
+    if (!projDir) { setStatus("Open an Edit Deck project in Premiere first.", "err"); return; }
+    if (!list.length) { setStatus("Those files are already in the open project.", "err"); return; }
+    var byBin = {}, n = 0;
+    list.forEach(function (it) {
+      var dir = targetFolder(it), out = pathMod.join(dir, it.name), k = 2;
+      try {
+        fs.mkdirSync(dir, { recursive: true });
+        while (fs.existsSync(out) && fs.statSync(out).size !== it.size) { out = pathMod.join(dir, it.name.replace(/(\.[^.]+)?$/, " " + (k++) + "$1")); }
+        if (!fs.existsSync(out)) { fs.copyFileSync(it.path, out); }
+        var bin = dir === projDir ? pathMod.basename(projDir) : pathMod.basename(dir);
+        (byBin[bin] = byBin[bin] || []).push(out); n++;
+      } catch (e) { setStatus("Couldn't copy " + it.name + ": " + e.message, "err"); }
+    });
+    Object.keys(byBin).forEach(function (b) { run("fbImport", JSON.stringify({ paths: byBin[b], bin: b })); });
+    if (n) { setStatus("Copied " + n + " file(s) into " + pathMod.basename(projDir) + " and imported", "ok"); }
   }
 
   /* ---------- thumbnails (images direct, video first frame via ffmpeg, cached) ---------- */
@@ -197,7 +297,7 @@
     else if (it.k === "a") { media = '<audio src="' + fileURL(it.path) + '" controls autoplay></audio>'; }
     else if (it.k === "i" && !/\.(psd|exr)$/i.test(it.name)) { media = '<img src="' + fileURL(it.path) + '">'; }
     $("pv").innerHTML = (media ? '<div class="media">' + media + "</div>" : "") + '<div class="meta"><b>' + esc(it.name) + "</b><small>" + (KIND_NAME[it.k] || "Document") + " · " + fmtSize(it.size) + " · " + fmtDate(it.mtime) + "</small>" +
-      (placeable(it.k) || it.k === "t" ? '<button class="btn p" data-act="add">Add at playhead</button><button class="btn" data-act="import">Import to project</button>' : it.k === "p" ? '<button class="btn p" data-act="openproj">Open project</button>' : "") +
+      (placeable(it.k) || it.k === "t" ? '<button class="btn p" data-act="add">Add at playhead</button><button class="btn" data-act="import">Import here</button>' + (projDir && !inProject(it.path) ? '<button class="btn" data-act="copyto">Copy to project</button>' : "") : it.k === "p" ? '<button class="btn p" data-act="openproj">Open project</button>' : "") +
       '<button class="btn" data-act="reveal">Show in ' + EDP.fileManager + "</button></div>";
     $("pv").hidden = false;
   }
@@ -297,6 +397,8 @@
   $("side").addEventListener("click", function (ev) {
     var x = ev.target.closest("[data-unpin]");
     if (x) { conf.pins.splice(+x.dataset.unpin, 1); save(); draw(); ev.stopPropagation(); return; }
+    var tw = ev.target.closest("[data-tw]");
+    if (tw) { var tp = tw.dataset.tw; if (conf.open[tp]) { delete conf.open[tp]; } else { conf.open[tp] = 1; } save(); side(); ev.stopPropagation(); return; }
     var s = ev.target.closest("[data-go]"); if (s) { go(s.dataset.go); document.body.classList.remove("side"); }
   });
   $("path").addEventListener("click", function (ev) { var a = ev.target.closest("[data-go]"); if (a) { go(a.dataset.go); } });
@@ -304,6 +406,7 @@
     var b = ev.target.closest("[data-act]"), it = current(); if (!b || !it) { return; }
     if (b.dataset.act === "add") { add([it]); }
     if (b.dataset.act === "import") { importTo([it]); }
+    if (b.dataset.act === "copyto") { copyTo([it]); }
     if (b.dataset.act === "openproj") { run("deckOpen", it.path); }
     if (b.dataset.act === "reveal") { reveal(it.path); }
   });
@@ -317,7 +420,9 @@
     var h = "";
     if (one && one.dir) { h += '<div data-m="open">Open</div><div data-m="pin">Pin to sidebar</div>'; }
     if (list.some(function (it) { return placeable(it.k) || it.k === "t"; })) { h += '<div data-m="add">Add at playhead</div>'; }
-    if (list.length) { h += '<div data-m="import">Import to project' + (list.length > 1 ? " (" + list.length + ")" : "") + "</div><hr>"; }
+    if (list.length) { h += '<div data-m="import">Import here' + (list.length > 1 ? " (" + list.length + ")" : "") + "</div>"; }
+    if (projDir && list.some(function (it) { return !it.dir && !inProject(it.path); })) { h += '<div data-m="copyto">Copy to ' + esc(pathMod.basename(projDir)) + "</div>"; }
+    if (list.length) { h += "<hr>"; }
     if (one) { h += '<div data-m="reveal">Show in ' + EDP.fileManager + '</div><div data-m="copy">Copy path</div><hr>'; }
     h += '<div data-m="pinhere">Pin this folder</div><div data-m="newf">New folder</div><div data-m="refresh">Refresh</div>';
     menu.innerHTML = h; menu.hidden = false;
@@ -329,6 +434,7 @@
       if (m.m === "pin") { pin(one.path); }
       if (m.m === "add") { add(list); }
       if (m.m === "import") { importTo(list); }
+      if (m.m === "copyto") { copyTo(list); }
       if (m.m === "reveal") { reveal(one.path); }
       if (m.m === "copy") { var t = document.createElement("textarea"); t.value = one.path; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); setStatus("Path copied", "ok"); }
       if (m.m === "pinhere") { pin(cwd); }
@@ -353,6 +459,9 @@
     conf.hideSide = !conf.hideSide; save(); $("side").hidden = !!conf.hideSide;
   };
   $("q").addEventListener("input", function () { sel = {}; draw(); });
+  var sqT = null;
+  $("sq").addEventListener("input", function () { clearTimeout(sqT); sqT = setTimeout(runSearch, 250); });
+  $("sq").addEventListener("keydown", function (ev) { if (ev.key === "Escape") { $("sq").value = ""; runSearch(); } if (ev.key === "ArrowDown") { L.focus(); pick(0); } });
   $("q").addEventListener("keydown", function (ev) { if (ev.key === "Escape") { $("q").value = ""; draw(); L.focus(); } if (ev.key === "ArrowDown") { L.focus(); pick(0); } });
 
   /* narrow panel → sidebar folds away */

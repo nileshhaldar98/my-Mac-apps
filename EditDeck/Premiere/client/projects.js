@@ -28,7 +28,12 @@
   if (LIB && !oldBinUsed && cfg.mac === OLDBIN) { delete cfg.mac; }   /* old default, empty → new one */
   if (cfg.folders === "01 Footage, 02 Audio, 03 Graphics, 04 Exports" || cfg.folders === "01 Footage, 02 B-Roll, 03 Music, 04 SFX, 05 Voice Over, 06 Assets, 07 Sequences, 08 Exports") { delete cfg.folders; }   /* old default → new layout */
   Object.keys(DEF).forEach(function (k) { if (cfg[k] === undefined) { cfg[k] = DEF[k]; } });
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
+  setTimeout(function () { share(); }, 0);
+  /* the Browser panel reads the project folders from <conf>/projects.json (panels don't share localStorage) */
+  function share() {
+    try { fs.mkdirSync(window.EDP.confDir, { recursive: true }); fs.writeFileSync(pathMod.join(window.EDP.confDir, "projects.json"), JSON.stringify({ mac: cfg.mac, ext: cfg.extOn ? cfg.ext : "", folders: cfg.folders }, null, 1)); } catch (e) {}
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} share(); }
 
   var MEDIA = /\.(mp4|mov|m4v|mxf|avi|mts|m2ts|mkv|webm|mpg|mpeg|3gp|r3d|braw|wav|mp3|aif|aiff|m4a|aac|flac|ogg|png|jpe?g|tiff?|psd|ai|gif|heic|webp|exr|dpx)$/i;
   function list(s) { return String(s || "").split(",").map(function (x) { return x.trim().replace(/[\/:*?"<>|]/g, ""); }).filter(Boolean); }
