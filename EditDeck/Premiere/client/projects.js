@@ -218,7 +218,7 @@
     m.cache = CACHE;
     try { ["Media Cache", "Previews", "Auto-Save"].forEach(function (f) { fs.mkdirSync(pathMod.join(CACHE, f), { recursive: true }); }); } catch (e) {}
     ED.run("deckCreate", JSON.stringify(m), null,
-      function () { dropEmptyPremiereFolders(dir); refreshCurrent(function () { scan(); if (ED.autoProxies) { ED.autoProxies(); } }); });
+      function () { dropEmptyPremiereFolders(dir); refreshCurrent(scan); });
   }
   $("pjCreate").onclick = function () {
     var name = $("pjName").value.trim().replace(/[\/:*?"<>|]/g, "");
@@ -324,7 +324,7 @@
     if (lastSig[dir] === k) { return; }
     lastSig[dir] = k;
     ED.run("deckSync", JSON.stringify(m), function (msg) {
-      if (!/Already in sync/.test(msg)) { ED.setStatus(msg, "ok"); if (ED.autoProxies) { ED.autoProxies(); } }
+      if (!/Already in sync/.test(msg)) { ED.setStatus(msg, "ok"); }
     });
   }
   function queueSync() { clearTimeout(syncTimer); syncTimer = setTimeout(autoSync, 2500); }

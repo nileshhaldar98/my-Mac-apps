@@ -49,7 +49,7 @@
   };
 
   /* ---------- proxies ---------- */
-  remember(["pxScope", "pxCodec", "pxSize", "pxJobs", "pxWhere", "pxRedo", "pxAuto"]);
+  remember(["pxScope", "pxCodec", "pxSize", "pxJobs", "pxWhere", "pxRedo"]);
   $("wfProxyBtn").onclick = function () { open("wfProxy"); };
   if (!req) { return; }
   var fs = req("fs"), pathMod = req("path"), cp = req("child_process"), os = req("os");
@@ -87,9 +87,7 @@
   function secs(t) { var m = /(\d+):(\d+):([\d.]+)/.exec(t); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + parseFloat(m[3]) : 0; }
 
   var running = [], stopped = false;
-  var pxBusy = false, pxAgain = false;
   function busy(on) {
-    pxBusy = on;
     $("pxGo").disabled = on; $("pxStop").disabled = !on; $("pxProg").hidden = false;
   }
   $("pxStop").onclick = function () {
@@ -175,7 +173,6 @@
       }
       function finish() {
         busy(false);
-        if (pxAgain) { pxAgain = false; setTimeout(ED.autoProxies, 1000); }
         $("pxGo").disabled = false; $("pxStop").disabled = true;
         var secsTaken = Math.round((Date.now() - t0) / 1000);
         if (!attach.length) { ED.setStatus(stopped ? "Stopped." : "No proxies were made (" + failed + " failed).", "err"); return; }
@@ -202,13 +199,6 @@
   }
   $("pxGo").onclick = function () {
     makeProxies({ scope: $("pxScope").value, where: $("pxWhere").value, redo: $("pxRedo").checked });
-  };
-  /* called by Projects after Create / Set up and after new footage is synced: every video in the open
-     Edit Deck project without a proxy gets one in <project>/09 Proxies, and it's attached in Premiere */
-  ED.autoProxies = function () {
-    if (!$("pxAuto").checked || !ED.deckProxies || !ED.deckProxies()) { return; }
-    if (pxBusy) { pxAgain = true; return; }
-    makeProxies({ scope: "all", where: "proj", redo: false, quiet: true });
   };
 })();
 

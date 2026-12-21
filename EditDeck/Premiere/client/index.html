@@ -1051,8 +1051,8 @@
     <div class="sheet-head"><b>Create proxies</b><button class="a icon ghost" data-close="wfProxy" title="Close">✕</button></div>
     <small>Which clips</small>
     <div class="row"><select id="pxScope" style="flex:1">
-      <option value="sel">Selected in the Project panel</option>
-      <option value="seq" selected>Used in the open sequence</option>
+      <option value="sel" selected>Selected in the Project panel</option>
+      <option value="seq">Used in the open sequence</option>
       <option value="all">Every video in the project</option>
     </select></div>
     <small>Format</small>
@@ -1075,7 +1075,6 @@
       <option value="lib">Library › Proxies</option>
     </select></div>
     <label class="check"><input type="checkbox" id="pxRedo"> Remake proxies that already exist</label>
-    <label class="check"><input type="checkbox" id="pxAuto" checked> Make proxies automatically in Edit Deck projects (on Create / Set up and when new footage arrives)</label>
     <div id="pxProg" hidden><div class="bar"><div id="pxBar"></div></div><small id="pxText"></small></div>
     <div class="grid two"><button class="a primary" id="pxGo"><span>Create proxies</span></button><button class="a" id="pxStop" disabled><span>Stop</span></button></div>
     <p class="hint">Uses ffmpeg with the Mac's hardware encoder. When done, proxies are attached and switched on. Toggle them with the button in Workflow.</p>
