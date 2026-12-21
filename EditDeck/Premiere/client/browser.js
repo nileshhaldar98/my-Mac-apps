@@ -291,7 +291,7 @@
   }
   function seqAction(it) {
     if (projFile && pathMod.normalize(projFile) === pathMod.normalize(it.file)) { run("fbOpenSeq", it.seq); }
-    else { run("fbImportSeq", JSON.stringify({ file: it.file, id: it.seq })); }
+    else { run("fbImportSeq", JSON.stringify({ file: it.file, id: it.seq, name: it.name })); }
   }
 
   /* ---------- search every project and the Deck library ---------- */

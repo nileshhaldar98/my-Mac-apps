@@ -2269,15 +2269,26 @@ ED.fbOpenSeq = function (id) {
     }
     throw new Error("That sequence isn't in the open project (save the project and try again).");
 };
-/* Browser: copy a sequence (with its clips) from another .prproj into the open project */
+/* Browser: bring a sequence from another .prproj into the open project.
+   Premiere 27's importSequences returns true but imports nothing, so this imports that project into a
+   "From <project>" bin (its sequences with their clips), then opens the one asked for. */
 ED.fbImportSeq = function (arg) {
-    var o = parseJSON(arg) || {};
-    if (!new File(o.file).exists) { throw new Error("Project file not found — is the drive connected?"); }
-    var before = app.project.sequences.numSequences;
-    app.project.importSequences(o.file, [o.id]);
-    var got = app.project.sequences.numSequences - before;
-    if (got < 1) { throw new Error("Premiere didn't import the sequence."); }
-    return "Imported " + app.project.sequences[app.project.sequences.numSequences - 1].name + " into this project";
+    var o = parseJSON(arg) || {}, f = new File(o.file);
+    if (!f.exists) { throw new Error("Project file not found — is the drive connected?"); }
+    var P = app.project, name = decodeURI(f.name).replace(/\.prproj$/i, ""), before = P.sequences.numSequences;
+    var binName = "From " + name, bin = null;
+    for (var i = 0; i < P.rootItem.children.numItems; i++) {
+        var c = P.rootItem.children[i];
+        if (c.name === binName && c.type === ProjectItemType.BIN) { bin = c; }
+    }
+    if (!bin) { bin = P.rootItem.createBin(binName); }
+    P.importFiles([f.fsName], true, bin, false);
+    var got = P.sequences.numSequences - before;
+    if (got < 1) { throw new Error("Premiere didn't import " + name + "."); }
+    var want = null;
+    for (var k = before; k < P.sequences.numSequences; k++) { if (P.sequences[k].name === o.name) { want = P.sequences[k]; } }
+    if (want) { P.openSequence(want.sequenceID); }
+    return "Imported " + name + " into the \"" + binName + "\" bin (" + got + " sequence" + (got > 1 ? "s" : "") + ")" + (want ? " · opened " + want.name : "");
 };
 
 ED.deckCurrent = function () { return app.project && app.project.path ? String(app.project.path) : "-"; };
