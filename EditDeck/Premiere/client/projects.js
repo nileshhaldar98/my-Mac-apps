@@ -1,6 +1,6 @@
 /* Edit Deck — Projects: one folder = one Premiere project.
-   Subfolders become bins, Rough Cut / Edit / Export are made for you, and previews, auto-saves and
-   Edit Deck's own files go into <project>/_Cache — delete the folder and everything is gone. */
+   Subfolders become bins and Rough Cut / Edit / Export are made for you. Edit Deck's own files go into
+   <project>/_Cache; Premiere's previews and auto-saves go into the Cache folder on this Mac. */
 (function () {
   var ED = window.EditDeck, $ = function (id) { return document.getElementById(id); };
   var req = window.require || (window.cep_node && window.cep_node.require);
@@ -20,9 +20,12 @@
      Premiere's previews and auto-saves in .../Cache; without one, in ~/Movies/Edit Deck Projects and ~/Movies/Edit Deck Cache */
   var LIB = "";
   try { LIB = (ED.libraryRoot && ED.libraryRoot()) || ""; } catch (e) {}
-  if (LIB) { DEF.mac = pathMod.join(pathMod.dirname(LIB), "Projects"); }
+  /* an old Bin inside the library that already holds projects stays the Mac projects folder, so nothing disappears */
+  var OLDBIN = LIB ? pathMod.join(LIB, "Bin") : "", oldBinUsed = false;
+  try { oldBinUsed = !!OLDBIN && fs.readdirSync(OLDBIN).some(function (n) { return n.charAt(0) !== "." && fs.statSync(pathMod.join(OLDBIN, n)).isDirectory(); }); } catch (e) {}
+  if (LIB) { DEF.mac = oldBinUsed ? OLDBIN : pathMod.join(pathMod.dirname(LIB), "Projects"); }
   var CACHE = LIB ? pathMod.join(pathMod.dirname(LIB), "Cache") : pathMod.join(window.EDP.videos, "Edit Deck Cache");
-  if (LIB && cfg.mac === pathMod.join(LIB, "Bin")) { delete cfg.mac; }   /* old default (Bin inside the library) → new one */
+  if (LIB && !oldBinUsed && cfg.mac === OLDBIN) { delete cfg.mac; }   /* old default, empty → new one */
   if (cfg.folders === "01 Footage, 02 Audio, 03 Graphics, 04 Exports") { delete cfg.folders; }   /* old default → new layout */
   Object.keys(DEF).forEach(function (k) { if (cfg[k] === undefined) { cfg[k] = DEF[k]; } });
   function save() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
