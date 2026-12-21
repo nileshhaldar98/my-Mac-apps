@@ -1063,11 +1063,12 @@
     <select id="pxJobs" style="flex:1" title="Encodes at the same time"><option value="1">1 at a time</option><option value="2">2 at a time</option><option value="3" selected>3 at a time</option><option value="4">4 at a time</option></select></div>
     <small>Save to</small>
     <div class="row"><select id="pxWhere" style="flex:1">
-      <option value="beside" selected>A "Proxies" folder next to each clip</option>
+      <option value="proj" selected>Project folder › 09 Proxies (Edit Deck projects; else next to each clip)</option>
+      <option value="beside">A "Proxies" folder next to each clip</option>
       <option value="lib">Library › Proxies</option>
-      <option value="proj">Project folder › _Cache › Proxies (Edit Deck projects)</option>
     </select></div>
     <label class="check"><input type="checkbox" id="pxRedo"> Remake proxies that already exist</label>
+    <label class="check"><input type="checkbox" id="pxAuto" checked> Make proxies automatically in Edit Deck projects (on Create / Set up and when new footage arrives)</label>
     <div id="pxProg" hidden><div class="bar"><div id="pxBar"></div></div><small id="pxText"></small></div>
     <div class="grid two"><button class="a primary" id="pxGo"><span>Create proxies</span></button><button class="a" id="pxStop" disabled><span>Stop</span></button></div>
     <p class="hint">Uses ffmpeg with the Mac's hardware encoder. When done, proxies are attached and switched on. Toggle them with the button in Workflow.</p>

@@ -49,7 +49,7 @@
   };
 
   /* ---------- proxies ---------- */
-  remember(["pxScope", "pxCodec", "pxSize", "pxJobs", "pxWhere", "pxRedo"]);
+  remember(["pxScope", "pxCodec", "pxSize", "pxJobs", "pxWhere", "pxRedo", "pxAuto"]);
   $("wfProxyBtn").onclick = function () { open("wfProxy"); };
   if (!req) { return; }
   var fs = req("fs"), pathMod = req("path"), cp = req("child_process"), os = req("os");
@@ -87,7 +87,9 @@
   function secs(t) { var m = /(\d+):(\d+):([\d.]+)/.exec(t); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + parseFloat(m[3]) : 0; }
 
   var running = [], stopped = false;
+  var pxBusy = false, pxAgain = false;
   function busy(on) {
+    pxBusy = on;
     $("pxGo").disabled = on; $("pxStop").disabled = !on; $("pxProg").hidden = false;
   }
   $("pxStop").onclick = function () {
@@ -95,9 +97,10 @@
     running.forEach(function (p) { try { p.kill("SIGKILL"); } catch (e) {} });
   };
 
-  function proxyDir(src) {
-    if ($("pxWhere").value === "lib" && ED.libraryRoot && ED.libraryRoot()) { return pathMod.join(ED.libraryRoot(), "Proxies"); }
-    if ($("pxWhere").value === "proj" && ED.deckCache && ED.deckCache("Proxies")) { return ED.deckCache("Proxies"); }
+  function proxyDir(src, where) {
+    where = where || $("pxWhere").value;
+    if (where === "lib" && ED.libraryRoot && ED.libraryRoot()) { return pathMod.join(ED.libraryRoot(), "Proxies"); }
+    if (where === "proj" && ED.deckProxies && ED.deckProxies()) { return ED.deckProxies(); }
     return pathMod.join(pathMod.dirname(src), "Proxies");
   }
 
@@ -133,16 +136,17 @@
     }
   }
 
-  $("pxGo").onclick = function () {
-    if (!ffmpeg()) { ED.setStatus("Proxies need ffmpeg: " + window.EDP.installHint("ffmpeg"), "err"); return; }
-    ED.run("proxyList", $("pxScope").value, function (msg) {
+  /* o: {scope, where, redo, quiet} — the button passes the panel's choices; auto mode passes all / proj / no redo / quiet */
+  function makeProxies(o) {
+    if (!ffmpeg()) { if (!o.quiet) { ED.setStatus("Proxies need ffmpeg: " + window.EDP.installHint("ffmpeg"), "err"); } return; }
+    ED.run("proxyList", o.scope, function (msg) {
       var list = [];
       try { list = JSON.parse(msg); } catch (e) {}
-      var redo = $("pxRedo").checked, ext = $("pxCodec").value === "h264" ? ".mp4" : ".mov";
+      var redo = o.redo, ext = $("pxCodec").value === "h264" ? ".mp4" : ".mov";
       var jobs = [], attach = [], skipped = 0;
       list.forEach(function (it) {
         if (it.has && !redo) { skipped++; return; }
-        var dir = proxyDir(it.path);
+        var dir = proxyDir(it.path, o.where);
         try { fs.mkdirSync(dir, { recursive: true }); }
         catch (e) {
           if (!ED.libraryRoot || !ED.libraryRoot()) { return; }
@@ -154,6 +158,7 @@
         jobs.push({ id: it.id, path: it.path, name: it.name, out: out, pct: 0 });
       });
       if (!jobs.length && !attach.length) {
+        if (o.quiet) { return; }
         ED.setStatus(list.length ? "All " + skipped + " clip(s) already have proxies." : "No video clips found.", list.length ? "ok" : "err");
         return;
       }
@@ -170,6 +175,7 @@
       }
       function finish() {
         busy(false);
+        if (pxAgain) { pxAgain = false; setTimeout(ED.autoProxies, 1000); }
         $("pxGo").disabled = false; $("pxStop").disabled = true;
         var secsTaken = Math.round((Date.now() - t0) / 1000);
         if (!attach.length) { ED.setStatus(stopped ? "Stopped." : "No proxies were made (" + failed + " failed).", "err"); return; }
@@ -193,6 +199,16 @@
       if (!total) { finish(); return; }
       for (var i = 0; i < lanes; i++) { lane(); }
     });
+  }
+  $("pxGo").onclick = function () {
+    makeProxies({ scope: $("pxScope").value, where: $("pxWhere").value, redo: $("pxRedo").checked });
+  };
+  /* called by Projects after Create / Set up and after new footage is synced: every video in the open
+     Edit Deck project without a proxy gets one in <project>/09 Proxies, and it's attached in Premiere */
+  ED.autoProxies = function () {
+    if (!$("pxAuto").checked || !ED.deckProxies || !ED.deckProxies()) { return; }
+    if (pxBusy) { pxAgain = true; return; }
+    makeProxies({ scope: "all", where: "proj", redo: false, quiet: true });
   };
 })();
 

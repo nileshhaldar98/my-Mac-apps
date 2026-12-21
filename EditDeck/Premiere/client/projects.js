@@ -11,7 +11,7 @@
   var DEF = {
     mac: pathMod.join(window.EDP.videos, "Edit Deck Projects"),
     extOn: false, ext: "", where: "mac",
-    folders: "01 Footage, 02 B-Roll, 03 Music, 04 SFX, 05 Voice Over, 06 Assets, 07 Sequences, 08 Exports",
+    folders: "01 Footage, 02 B-Roll, 03 Music, 04 SFX, 05 Voice Over, 06 Assets, 07 Sequences, 08 Exports, 09 Proxies",
     seqs: "Rough Cut, Edit, Export", size: "match", fps: "match"
   };
   var cfg = {};
@@ -26,7 +26,7 @@
   if (LIB) { DEF.mac = oldBinUsed ? OLDBIN : pathMod.join(pathMod.dirname(LIB), "Projects"); }
   var CACHE = LIB ? pathMod.join(pathMod.dirname(LIB), "Cache") : pathMod.join(window.EDP.videos, "Edit Deck Cache");
   if (LIB && !oldBinUsed && cfg.mac === OLDBIN) { delete cfg.mac; }   /* old default, empty → new one */
-  if (cfg.folders === "01 Footage, 02 Audio, 03 Graphics, 04 Exports") { delete cfg.folders; }   /* old default → new layout */
+  if (cfg.folders === "01 Footage, 02 Audio, 03 Graphics, 04 Exports" || cfg.folders === "01 Footage, 02 B-Roll, 03 Music, 04 SFX, 05 Voice Over, 06 Assets, 07 Sequences, 08 Exports") { delete cfg.folders; }   /* old default → new layout */
   Object.keys(DEF).forEach(function (k) { if (cfg[k] === undefined) { cfg[k] = DEF[k]; } });
   function save() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
 
@@ -57,7 +57,7 @@
       if (n.charAt(0) === "." || n.charAt(0) === "_" || isStd(n) || /^Adobe Premiere Pro /i.test(n) || /\.prproj$/i.test(n)) { return; }
       var p = pathMod.join(dir, n), to = "";
       if (isDir(p)) {
-        if (/^proxies$/i.test(n)) { return; }
+        if (/^(\d+\s*)?prox(y|ies)$/i.test(n)) { return; }
         /* "B Roll", "music", "sfx"… → the matching standard folder when that one is still empty */
         var key = function (x) { return String(x).toLowerCase().replace(/^\d+\s*/, "").replace(/[^a-z]/g, ""); };
         var same = list(cfg.folders).filter(function (f) { return key(f) === key(n); })[0];
@@ -104,7 +104,7 @@
         if (n.charAt(0) === "." || n.charAt(0) === "_" || /\.edtmp\./.test(n)) { return; }
         var p = pathMod.join(d, n);
         if (isDir(p)) {
-          if (depth > 6 || /^Adobe Premiere Pro /i.test(n) || /^proxies$/i.test(n) || (depth === 0 && /export/i.test(n))) { return; }
+          if (depth > 6 || /^Adobe Premiere Pro /i.test(n) || /^(\d+\s*)?prox(y|ies)$/i.test(n) || (depth === 0 && /export/i.test(n))) { return; }
           /* a top-level folder that isn't one of the standard ones (a client, a shoot day…) is footage */
           var into = depth === 0 && fb && !isStd(n) ? [fb, n] : parts.concat([n]);
           folders.push(into);
@@ -126,6 +126,14 @@
     ED.run("deckCurrent", "", function (p) { current = p === "-" ? "" : p; draw(); if (cb) { cb(); } });
   }
   /* <project folder>/_Cache/<sub> when the open project is an Edit Deck project, else null */
+  /* <project folder>/09 Proxies (the layout's proxies folder) when the open project is an Edit Deck project, else null */
+  ED.deckProxies = function () {
+    if (!current || !ED.deckCache(null)) { return null; }
+    var f = list(cfg.folders).filter(function (x) { return /prox/i.test(x); })[0] || "09 Proxies";
+    var d = pathMod.join(pathMod.dirname(current), f);
+    try { fs.mkdirSync(d, { recursive: true }); } catch (e) { return null; }
+    return d;
+  };
   ED.deckCache = function (sub) {
     if (!current) { return null; }
     var c = pathMod.join(pathMod.dirname(current), "_Cache");
@@ -205,7 +213,7 @@
     m.cache = CACHE;
     try { ["Media Cache", "Previews", "Auto-Save"].forEach(function (f) { fs.mkdirSync(pathMod.join(CACHE, f), { recursive: true }); }); } catch (e) {}
     ED.run("deckCreate", JSON.stringify(m), null,
-      function () { dropEmptyPremiereFolders(dir); refreshCurrent(scan); });
+      function () { dropEmptyPremiereFolders(dir); refreshCurrent(function () { scan(); if (ED.autoProxies) { ED.autoProxies(); } }); });
   }
   $("pjCreate").onclick = function () {
     var name = $("pjName").value.trim().replace(/[\/:*?"<>|]/g, "");
@@ -310,7 +318,9 @@
     var m = scanMedia(dir), k = sig(m);
     if (lastSig[dir] === k) { return; }
     lastSig[dir] = k;
-    ED.run("deckSync", JSON.stringify(m), function (msg) { if (!/Already in sync/.test(msg)) { ED.setStatus(msg, "ok"); } });
+    ED.run("deckSync", JSON.stringify(m), function (msg) {
+      if (!/Already in sync/.test(msg)) { ED.setStatus(msg, "ok"); if (ED.autoProxies) { ED.autoProxies(); } }
+    });
   }
   function queueSync() { clearTimeout(syncTimer); syncTimer = setTimeout(autoSync, 2500); }
   function watch() {
