@@ -2262,4 +2262,22 @@ ED.deckExport = function (arg) {
     return "Exporting in Media Encoder → " + decodeURI(new File(out).name) + " (keep editing)";
 };
 
+/* Browser: open a sequence of the open project by its sequence ID */
+ED.fbOpenSeq = function (id) {
+    for (var i = 0; i < app.project.sequences.numSequences; i++) {
+        if (app.project.sequences[i].sequenceID === id) { app.project.openSequence(id); return "Opened " + app.project.sequences[i].name; }
+    }
+    throw new Error("That sequence isn't in the open project (save the project and try again).");
+};
+/* Browser: copy a sequence (with its clips) from another .prproj into the open project */
+ED.fbImportSeq = function (arg) {
+    var o = parseJSON(arg) || {};
+    if (!new File(o.file).exists) { throw new Error("Project file not found — is the drive connected?"); }
+    var before = app.project.sequences.numSequences;
+    app.project.importSequences(o.file, [o.id]);
+    var got = app.project.sequences.numSequences - before;
+    if (got < 1) { throw new Error("Premiere didn't import the sequence."); }
+    return "Imported " + app.project.sequences[app.project.sequences.numSequences - 1].name + " into this project";
+};
+
 ED.deckCurrent = function () { return app.project && app.project.path ? String(app.project.path) : "-"; };
