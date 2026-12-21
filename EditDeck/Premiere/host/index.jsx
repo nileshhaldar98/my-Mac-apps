@@ -2247,4 +2247,19 @@ ED.deckOpen = function (path) {
     return "Opened " + decodeURI(new File(path).name).replace(/\.prproj$/i, "");
 };
 
+/* arg JSON {epr, dir, sfx} — queue the open sequence in Media Encoder as <dir>/<sequence> <sfx>.mp4 and start it */
+ED.deckExport = function (arg) {
+    var o = parseJSON(arg) || {};
+    var seq = app.project && app.project.activeSequence;
+    if (!seq) { throw new Error("Open a sequence first."); }
+    if (!new File(o.epr).exists) { throw new Error("Export preset not found."); }
+    var base = String(seq.name).replace(/[\/:*?"<>|]/g, "-") + " " + o.sfx, out = o.dir + "/" + base + ".mp4", n = 2;
+    while (new File(out).exists) { out = o.dir + "/" + base + " " + (n++) + ".mp4"; }
+    app.encoder.launchEncoder();
+    var job = app.encoder.encodeSequence(seq, out, o.epr, app.encoder.ENCODE_ENTIRE, 1);
+    if (!job) { throw new Error("Media Encoder didn't accept the job."); }
+    app.encoder.startBatch();
+    return "Exporting in Media Encoder → " + decodeURI(new File(out).name) + " (keep editing)";
+};
+
 ED.deckCurrent = function () { return app.project && app.project.path ? String(app.project.path) : "-"; };
