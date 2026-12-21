@@ -16,8 +16,13 @@
   };
   var cfg = {};
   try { cfg = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
-  /* projects live in <Deck library>/Bin when there is a library, else ~/Movies/Edit Deck Projects */
-  try { if (ED.libraryRoot && ED.libraryRoot()) { DEF.mac = pathMod.join(ED.libraryRoot(), "Bin"); } } catch (e) {}
+  /* with a Deck library at e.g. ~/Files/Video Editing/Deck, Mac projects live next to it in .../Projects and
+     Premiere's previews and auto-saves in .../Cache; without one, in ~/Movies/Edit Deck Projects and ~/Movies/Edit Deck Cache */
+  var LIB = "";
+  try { LIB = (ED.libraryRoot && ED.libraryRoot()) || ""; } catch (e) {}
+  if (LIB) { DEF.mac = pathMod.join(pathMod.dirname(LIB), "Projects"); }
+  var CACHE = LIB ? pathMod.join(pathMod.dirname(LIB), "Cache") : pathMod.join(window.EDP.videos, "Edit Deck Cache");
+  if (LIB && cfg.mac === pathMod.join(LIB, "Bin")) { delete cfg.mac; }   /* old default (Bin inside the library) → new one */
   if (cfg.folders === "01 Footage, 02 Audio, 03 Graphics, 04 Exports") { delete cfg.folders; }   /* old default → new layout */
   Object.keys(DEF).forEach(function (k) { if (cfg[k] === undefined) { cfg[k] = DEF[k]; } });
   function save() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
@@ -139,7 +144,7 @@
         var d = pathMod.join(r.path, n);
         if (n.charAt(0) === "." || n.charAt(0) === "_" || !isDir(d)) { return; }
         var pj = prprojIn(d);
-        if (cfg.autoOrg !== false) { if (pj) { makeStd(d); } else { organise(d); } }
+        /* nothing on disk changes here: folders are made and files moved only on Create / Set up */
         found.push({ kind: r.kind, name: n, dir: d, proj: pj });
       });
     });
@@ -194,6 +199,8 @@
     var m = scanMedia(dir);
     ED.setStatus("Creating " + name + "…");
     m.name = name;
+    m.cache = CACHE;
+    try { ["Media Cache", "Previews", "Auto-Save"].forEach(function (f) { fs.mkdirSync(pathMod.join(CACHE, f), { recursive: true }); }); } catch (e) {}
     ED.run("deckCreate", JSON.stringify(m), null,
       function () { dropEmptyPremiereFolders(dir); refreshCurrent(scan); });
   }
@@ -206,6 +213,16 @@
     if (prprojIn(dir)) { ED.setStatus(name + " already exists — click Open in the list.", "err"); return; }
     $("pjName").value = "";
     build(dir, name);
+  };
+  /* pick any folder (e.g. footage already copied to the SSD) → it becomes the project, in place */
+  $("pjPick").onclick = function () {
+    var dir = choose("Choose the folder to make a project", cfg.extOn && extReady() ? cfg.ext : window.EDP.drivesRoot || cfg.mac);
+    if (!dir) { return; }
+    dir = decodeURIComponent(String(dir).replace(/^file:\/\//, ""));
+    if (!isDir(dir)) { ED.setStatus("That isn't a folder.", "err"); return; }
+    var pj = prprojIn(dir);
+    if (pj) { ED.run("deckOpen", pj, null, function () { refreshCurrent(scan); }); return; }
+    build(dir, pathMod.basename(dir).replace(/[\/:*?"<>|]/g, ""));
   };
   $("pjList").onclick = function (ev) {
     var b = ev.target.closest("button");
@@ -244,7 +261,7 @@
     $("pjMacPath").textContent = cfg.mac;
     $("pjExtOn").checked = cfg.extOn;
     $("pjExtBox").hidden = !cfg.extOn;
-    $("pjExtPath").textContent = cfg.ext || "Not set: pick a drive above and click Use Bin on this drive";
+    $("pjExtPath").textContent = cfg.ext || "Not set: pick a drive above and click Choose folder";
     drawDrives();
     $("pjExtState").textContent = !cfg.ext ? "" : extReady() ? "● Connected" : "● Not connected";
     $("pjExtState").className = "pj-state " + (extReady() ? "ok" : "bad");
@@ -257,10 +274,11 @@
   $("pjDriveBin").onclick = function () {
     var v = $("pjDrive").value;
     if (!v) { return; }
-    var bin = pathMod.join(v, "Bin");
-    try { fs.mkdirSync(bin, { recursive: true }); } catch (e) { ED.setStatus("Couldn't create Bin on " + driveName(v) + ": " + e.message, "err"); return; }
-    cfg.ext = bin; cfg.extOn = true; cfg.where = "ext"; save(); drawSettings(); scan();
-    ED.setStatus("Projects on " + driveName(v) + " live in " + bin, "ok");
+    var p = choose("Choose (or make) the projects folder on " + driveName(v), v);
+    if (!p) { return; }
+    p = decodeURIComponent(String(p).replace(/^file:\/\//, ""));
+    cfg.ext = p; cfg.extOn = true; cfg.where = "ext"; save(); drawSettings(); scan();
+    ED.setStatus("Projects on " + driveName(v) + " live in " + p, "ok");
   };
   $("pjExtOpen").onclick = function () { if (cfg.ext && isDir(cfg.ext)) { window.EDP.open(cfg.ext); } else { ED.setStatus("Drive not connected.", "err"); } };
   $("pjExtChange").onclick = function () {

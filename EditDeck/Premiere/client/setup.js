@@ -37,8 +37,7 @@
     ["Footage", "B-roll and stock footage."],
     ["Images", "Images, icons, logos, PNG elements."],
     ["Projects", "Reusable Premiere projects (.prproj) — save from Library › Save project."],
-    ["Downloads", "Files from the Get tab."],
-    ["Bin", "Your edit projects. Each folder here becomes a Premiere project; its subfolders become bins. Organize › Projects › Create / Set up / Sync bins. Delete a folder to delete the whole project."]
+    ["Downloads", "Files from the Get tab."]
   ];
 
   function readConf() { try { return JSON.parse(fs.readFileSync(CONF, "utf8")); } catch (e) { return {}; } }

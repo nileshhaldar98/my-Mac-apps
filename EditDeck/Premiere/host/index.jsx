@@ -2087,15 +2087,16 @@ ED.rampReset = function (arg) {
 
 /* ---------- DECK PROJECTS (one folder = one project) ---------- */
 
-/* previews, auto-saves and captures go into <project folder>/_Cache, so deleting the folder removes them */
-function deckScratch(dir) {
-    var c = dir + "/_Cache", n = 0;
+/* previews, auto-saves and captures go into <Mac cache folder>/<kind>/<project name>, so the SSD keeps only the
+   project and its media and the whole Cache folder can be deleted any time */
+function deckScratch(root, name) {
+    var n = 0;
     var map = [["FirstVideoPreviewFolder", "Previews"], ["FirstAudioPreviewFolder", "Previews"], ["FirstAutoSaveFolder", "Auto-Save"],
         ["FirstVideoCaptureFolder", "Captured"], ["FirstAudioCaptureFolder", "Captured"], ["FirstCapsuleMediaFolder", "Motion Graphics"]];
-    if (typeof ScratchDiskType === "undefined") { return 0; }
+    if (!root || typeof ScratchDiskType === "undefined") { return 0; }
     for (var i = 0; i < map.length; i++) {
-        var f = new Folder(c + "/" + map[i][1]);
-        if (!f.exists) { f.create(); }
+        var f = new Folder(root + "/" + map[i][1] + "/" + name);
+        if (!f.exists) { new Folder(root + "/" + map[i][1]).create(); f.create(); }
         try { if (ScratchDiskType[map[i][0]] !== undefined) { app.setScratchDiskPath(f.fsName, ScratchDiskType[map[i][0]]); n++; } } catch (e) {}
     }
     return n;
@@ -2218,12 +2219,12 @@ ED.deckCreate = function (arg) {
     if (!app.newProject(path)) { throw new Error("Premiere couldn't create the project."); }
     var P = deckProjectAt(path);
     if (!P) { throw new Error("The new project didn't open."); }
-    var sc = 0;   /* previews, auto-saves and captures stay in Premiere's default places */
+    var sc = deckScratch(o.cache, o.name);
     var n = deckImport(P, o.files || [], o.folders || []);
     var tidy = deckTidy(P, o);
     var seqMsg = deckSequences(P, o);
     P.save();
-    return "Created " + o.name + " · " + n + " file(s) imported · " + (sc ? "cache in _Cache" : "cache: Premiere default") + (seqMsg ? " · " + seqMsg : "");
+    return "Created " + o.name + " · " + n + " file(s) imported · " + (sc ? "cache on this Mac" : "cache: Premiere default") + (seqMsg ? " · " + seqMsg : "");
 };
 
 /* arg JSON {dir, files, folders, seqs, size, fps} — imports new files into the project in that folder (and makes missing sequences) */

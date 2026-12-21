@@ -872,6 +872,7 @@
       <div class="row"><input type="text" id="pjName" placeholder="New project — e.g. Nilesh Gym Edit" style="flex:1"></div>
       <div class="row" id="pjWhereRow" hidden><div class="seg" id="pjWhere" style="flex:1"><button data-w="mac">On this Mac</button><button data-w="ext">On external drive</button></div></div>
       <button class="a primary" id="pjCreate" style="width:100%"><svg class="i"><use href="#i-folder-plus"/></svg><span>Create project</span></button>
+      <button class="a" id="pjPick" style="width:100%"><svg class="i"><use href="#i-folder-plus"/></svg><span>Set up a folder…</span></button>
       <div id="pjNew" class="pj-new" hidden></div>
       <div id="pjList" class="pj-list"></div>
       <div class="grid two" style="margin-top:6px">
@@ -964,18 +965,18 @@
   <div class="sheet-box">
     <div class="sheet-head"><b>Project settings</b><button class="a icon ghost" data-close="pjSettings" title="Close">✕</button></div>
     <div class="folder-row">
-      <small>Bin folder on this Mac (default: Bin inside your Deck library)</small>
+      <small>Projects folder on this Mac (default: Projects next to your Deck library)</small>
       <b id="pjMacPath">…</b>
       <div class="grid two"><button class="a" id="pjMacOpen"><span>Open</span></button><button class="a" id="pjMacChange"><span>Change…</span></button></div>
     </div>
     <label class="check"><input type="checkbox" id="pjExtOn"> Use an external drive too</label>
     <div id="pjExtBox" class="folder-row" hidden>
       <small>Drive</small>
-      <div class="row"><select id="pjDrive" style="flex:1"></select><button class="a primary" id="pjDriveBin"><span>Use Bin on this drive</span></button></div>
-      <small>Bin folder on the external drive <span id="pjExtState" class="pj-state"></span></small>
+      <div class="row"><select id="pjDrive" style="flex:1"></select><button class="a primary" id="pjDriveBin"><span>Choose folder…</span></button></div>
+      <small>Projects folder on the external drive <span id="pjExtState" class="pj-state"></span></small>
       <b id="pjExtPath">…</b>
       <div class="grid two"><button class="a" id="pjExtOpen"><span>Open</span></button><button class="a" id="pjExtChange"><span>Choose another folder…</span></button></div>
-      <p class="hint"><b>Use Bin on this drive</b> creates a <b>Bin</b> folder at the top of the drive (or uses the one there). Every folder you put in it shows <b>Set up</b>, just like the Bin in your Deck library. Plug the drive in before opening Premiere and keep its name the same. When it's unplugged its projects show as "not connected" and nothing breaks.</p>
+      <p class="hint"><b>Choose folder…</b> picks any folder on the drive (make a new one in the dialog if you like). Every folder inside it shows <b>Set up</b>. Nothing moves until you click Set up or Create. Previews and auto-saves stay on this Mac in the Cache folder next to your Deck library.</p>
     </div>
     <small>Folders made in every new project (each becomes a bin)</small>
     <div class="row"><input type="text" id="pjFolders" style="flex:1"></div>
